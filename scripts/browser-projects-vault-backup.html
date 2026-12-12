@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Om OS Projects Vault Browser Backup & Restore Utility</title>
+</head>
+<body style="font-family:sans-serif; background:#000; color:#fff; padding:20px;">
+  <h2>Om Projects Vault Browser Backup &amp; Restore Utility</h2>
+  <div id="status">Initializing...</div>
+  <pre id="output" style="background:#111; padding:15px; border-radius:8px; overflow:auto; max-height:500px;"></pre>
+
+  <script>
+    const DB_NAME = 'om_os_notes_pro_vault_db';
+    const TEMP_VERIFY_DB = 'om_os_notes_pro_vault_db_verification_temp';
+    const ALL_12_STORES = [
+      'vault_metadata',
+      'projects',
+      'threads',
+      'messages',
+      'topics',
+      'topic_memberships',
+      'extracted_knowledge',
+      'documents',
+      'revisions',
+      'attachments',
+      'sources',
+      'import_activity_logs'
+    ];
+
+    function log(msg) {
+      console.log(msg);
+      document.getElementById('status').textContent = msg;
+    }
+
+    async function arrayBufferToBase64(buffer) {
+      let binary = '';
+      const bytes = new Uint8Array(buffer);
+      for (let i = 0; i < bytes.byteLength; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    async function base64ToArrayBuffer(b64) {
+      const binary = atob(b64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return bytes.buffer;
+    }
+
+    async function serializeValue(val) {
+      if (val === null || val === undefined) return val;
+      if (val instanceof Blob) {
+        const buf = await val.arrayBuffer();
+        return {
+          __om_type: 'Blob',
+          mimeType: val.type,
+          data: await arrayBufferToBase64(buf)
+        };
+      }
+      if (val instanceof ArrayBuffer) {
+        return {
+          __om_type: 'ArrayBuffer',
+          data: await arrayBufferToBase64(val)
+        };
+      }
+      if (ArrayBuffer.isView(val)) {
+        return {
+          __om_type: 'TypedArray',
+          viewType: val.constructor.name,
+          data: await arrayBufferToBase64(val.buffer)
+        };
+      }
+      if (Array.isArray(val)) {
+        return Promise.all(val.map(serializeValue));
+      }
+      if (typeof val === 'object') {
+        const out = {};
+        for (const k of Object.keys(val)) {
+          out[k] = await serializeValue(val[k]);
+        }
+        return out;
+      }
+      return val;
+    }
+
+    async function deserializeValue(val) {
+      if (val === null || val === undefined) return val;
+      if (typeof val === 'object') {
+        if (val.__om_type === 'Blob') {
+          const buf = await base64ToArrayBuffer(val.data);
+          return new Blob([buf], { type: val.mimeType });
+        }
+        if (val.__om_type === 'ArrayBuffer') {
+          return base64ToArrayBuffer(val.data);
+        }
+        if (val.__om_type === 'TypedArray') {
+          const buf = await base64ToArrayBuffer(val.data);
+          const Ctor = window[val.viewType] || Uint8Array;
+          return new Ctor(buf);
+        }
+        if (Array.isArray(val)) {
+          return Promise.all(val.map(deserializeValue));
+        }
+        const out = {};
+        for (const k of Object.keys(val)) {
+          out[k] = await deserializeValue(val[k]);
+        }
+        return out;
+      }
+      return val;
+    }
+
+    async function sha256Hex(str) {
+      const buf = new TextEncoder().encode(str);
+      const hash = await crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function runLiveBrowserBackup() {
+      try {
+        log('Checking databases at origin: ' + window.location.origin);
+        
+        let dbExists = false;
+        let existingVersion = 1;
+        let existingDbs = [];
+        if (indexedDB.databases) {
+          existingDbs = await indexedDB.databases();
+          log('Databases at origin: ' + JSON.stringify(existingDbs));
+          const match = existingDbs.find(d => d.name === DB_NAME);
+          if (match) {
+            dbExists = true;
+            existingVersion = match.version || 1;
+          }
+        }
+
+        const manifest = {
+          databaseName: DB_NAME,
+          origin: window.location.origin,
+          databaseExists: dbExists,
+          version: existingVersion,
+          exportedAt: new Date().toISOString(),
+          discoveredDatabasesAtOrigin: existingDbs,
+          storeSchema: {},
+          storeCounts: {},
+          stores: {}
+        };
+
+        if (dbExists) {
+          // Open live database in read-only mode (version undefined to avoid forced upgrade)
+          log('Opening existing ' + DB_NAME + ' in live browser context...');
+          const db = await new Promise((resolve, reject) => {
+            const req = indexedDB.open(DB_NAME);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+
+          const storeNames = Array.from(db.objectStoreNames);
+          log('Discovered stores: ' + storeNames.join(', '));
+
+          // Extract records from all available stores
+          for (const sName of storeNames) {
+            const tx = db.transaction(sName, 'readonly');
+            const store = tx.objectStore(sName);
+            
+            manifest.storeSchema[sName] = {
+              keyPath: store.keyPath,
+              autoIncrement: store.autoIncrement,
+              indexes: Array.from(store.indexNames).map(idxName => {
+                const idx = store.index(idxName);
+                return {
+                  name: idxName,
+                  keyPath: idx.keyPath,
+                  unique: idx.unique,
+                  multiEntry: idx.multiEntry
+                };
+              })
+            };
+
+            const records = await new Promise((resolve, reject) => {
+              const req = store.getAll();
+              req.onsuccess = () => resolve(req.result);
+              req.onerror = () => reject(req.error);
+            });
+
+            manifest.storeCounts[sName] = records.length;
+            manifest.stores[sName] = await serializeValue(records);
+          }
+
+          db.close();
+        } else {
+          log('Database ' + DB_NAME + ' has not yet been initialized in this browser profile.');
+        }
+
+        // Ensure all 12 stores are represented in counts and stores
+        for (const s of ALL_12_STORES) {
+          if (!manifest.stores[s]) {
+            manifest.storeCounts[s] = 0;
+            manifest.stores[s] = [];
+          }
+        }
+
+        const serializedPayload = JSON.stringify(manifest.stores);
+        manifest.dataChecksumSha256 = await sha256Hex(serializedPayload);
+        log('Checksum computed: ' + manifest.dataChecksumSha256);
+
+        // --- STEP 10-12: Isolated Temporary Restore & Integrity Verification ---
+        log('Initiating isolated temporary restore test into ' + TEMP_VERIFY_DB + '...');
+        
+        // Ensure clean temp DB
+        await new Promise((resolve) => {
+          const req = indexedDB.deleteDatabase(TEMP_VERIFY_DB);
+          req.onsuccess = () => resolve();
+          req.onerror = () => resolve();
+        });
+
+        // Open temp db with matching schema
+        const schemaKeys = Object.keys(manifest.storeSchema);
+        const tempDb = await new Promise((resolve, reject) => {
+          const req = indexedDB.open(TEMP_VERIFY_DB, manifest.version || 1);
+          req.onupgradeneeded = (e) => {
+            const tDb = req.result;
+            for (const sName of schemaKeys) {
+              const schema = manifest.storeSchema[sName];
+              const opts = {};
+              if (schema.keyPath) opts.keyPath = schema.keyPath;
+              if (schema.autoIncrement) opts.autoIncrement = schema.autoIncrement;
+              const tStore = tDb.createObjectStore(sName, opts);
+              for (const idx of schema.indexes) {
+                tStore.createIndex(idx.name, idx.keyPath, { unique: idx.unique, multiEntry: idx.multiEntry });
+              }
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+
+        // Populate temp DB
+        const restoredStores = {};
+        for (const sName of schemaKeys) {
+          if (manifest.stores[sName] && manifest.stores[sName].length > 0) {
+            const tx = tempDb.transaction(sName, 'readwrite');
+            const store = tx.objectStore(sName);
+            for (const item of manifest.stores[sName]) {
+              const des = await deserializeValue(item);
+              store.put(des);
+            }
+            await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = rej; });
+          }
+        }
+
+        // Read back from temp DB and verify
+        const tempStoreCounts = {};
+        for (const sName of schemaKeys) {
+          const tx = tempDb.transaction(sName, 'readonly');
+          const store = tx.objectStore(sName);
+          const recs = await new Promise((resolve, reject) => {
+            const req = store.getAll();
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+          tempStoreCounts[sName] = recs.length;
+          restoredStores[sName] = await serializeValue(recs);
+        }
+
+        tempDb.close();
+
+        // Compare counts & checksums
+        let verificationPassed = true;
+        const mismatchDetails = [];
+
+        for (const sName of schemaKeys) {
+          if (manifest.storeCounts[sName] !== tempStoreCounts[sName]) {
+            verificationPassed = false;
+            mismatchDetails.push(`Store count mismatch in ${sName}: original=${manifest.storeCounts[sName]}, restored=${tempStoreCounts[sName]}`);
+          }
+        }
+
+        // Ensure all 12 stores represented in restoredStores
+        for (const s of ALL_12_STORES) {
+          if (!restoredStores[s]) {
+            restoredStores[s] = [];
+          }
+        }
+
+        const restoredSerialized = JSON.stringify(restoredStores);
+        const restoredChecksum = await sha256Hex(restoredSerialized);
+
+        if (restoredChecksum !== manifest.dataChecksumSha256) {
+          verificationPassed = false;
+          mismatchDetails.push(`Checksum mismatch: original=${manifest.dataChecksumSha256}, restored=${restoredChecksum}`);
+        }
+
+        // Delete temporary verification database
+        await new Promise((resolve) => {
+          const req = indexedDB.deleteDatabase(TEMP_VERIFY_DB);
+          req.onsuccess = () => resolve();
+          req.onerror = () => resolve();
+        });
+
+        manifest.isolatedRestoreVerification = {
+          passed: verificationPassed,
+          tempDatabaseUsed: TEMP_VERIFY_DB,
+          tempDatabaseDeleted: true,
+          restoredChecksumSha256: restoredChecksum,
+          mismatches: mismatchDetails
+        };
+
+        const resultJson = JSON.stringify(manifest, null, 2);
+        document.getElementById('output').textContent = resultJson;
+        log('Browser backup and isolated restore completed! Verification: ' + (verificationPassed ? 'PASSED' : 'FAILED'));
+
+        // Post result back to server
+        await fetch('/api/save-projects-backup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: resultJson
+        });
+
+        log('Backup successfully delivered and saved to server.');
+        setTimeout(() => {
+          try { window.close(); } catch {}
+        }, 1000);
+      } catch (err) {
+        console.error(err);
+        log('Error during browser backup: ' + err.message);
+        document.getElementById('output').textContent = JSON.stringify({ error: err.message, stack: err.stack }, null, 2);
+        await fetch('/api/save-projects-backup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ error: err.message, stack: err.stack })
+        });
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', runLiveBrowserBackup);
+  </script>
+</body>
+</html>

@@ -54,7 +54,7 @@ This document establishes persistent repository rules, architecture standards, a
 
 ## 5. Mode-Aware Communication Protocol
 - **Default Mode (Execution & Coding):** Deliver lean cockpit updates (~300-750 tokens). Always include:
-  1. Mechanical Summary: 5-6 concise sentences in bullet format explaining the engineering rationale and what was changed.
+  1. Causal / Mechanical Summary (Tutor & Assistant for Non-Coder Vibe-Coder): 5-6 concise bullets in simple, mature Hinglish explaining what happened, why, and what changed—teaching while solving without overwhelming. Don't assume coding knowledge; explain technical terms briefly, prefer the simplest reliable solution, distinguish facts from assumptions, never invent actions, and give practical step-by-step what/where/how guidance to implement and test whenever relevant.
   2. Files Touched: Exact file paths created or modified.
   3. Verification: Build/test status (Pass/Fail) and output metrics.
   4. Command to Run: Single copy-pasteable terminal execution line (if user action required).

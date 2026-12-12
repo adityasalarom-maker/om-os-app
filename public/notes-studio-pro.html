@@ -257,6 +257,1170 @@ button:active, .ribbon-tab:active, .nav-item:active, .vault-item:active, .layout
   0% { transform: translate(-50%, 8px) scale(0.95); opacity: 0; }
   100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
 }
+
+/* === PROJECTS WORKSPACE STYLES (PHASE 1A) === */
+.module-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  margin-right: 8px;
+  flex: none;
+}
+.module-tab-btn {
+  padding: 5px 12px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  touch-action: manipulation;
+  min-height: 28px;
+}
+.module-tab-btn.active {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+}
+.module-tab-btn:hover:not(.active) {
+  color: var(--ink);
+}
+
+.projects-workspace-root {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  background: #000000;
+  color: #f1f5f9;
+  overflow-y: auto;
+  padding: 20px;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+.proj-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  margin-bottom: 16px;
+}
+.proj-title-area {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.proj-main-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.proj-subtitle {
+  font-size: 11px;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.proj-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.proj-badge.dev-badge {
+  background: rgba(245,158,11,0.15);
+  border: 1px solid rgba(245,158,11,0.35);
+  color: #fbbf24;
+}
+.proj-badge.status-active { background: rgba(52,211,153,0.15); color: #34d399; border: 1px solid rgba(52,211,153,0.3); }
+.proj-badge.status-draft { background: rgba(148,163,184,0.15); color: #94a3b8; border: 1px solid rgba(148,163,184,0.3); }
+.proj-badge.status-in-review { background: rgba(96,165,250,0.15); color: #60a5fa; border: 1px solid rgba(96,165,250,0.3); }
+.proj-badge.status-completed { background: rgba(167,139,250,0.15); color: #c084fc; border: 1px solid rgba(167,139,250,0.3); }
+.proj-badge.status-archived { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+
+.proj-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.proj-btn {
+  padding: 8px 14px;
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 8px;
+  background: #111827;
+  color: #f1f5f9;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+  min-height: 38px;
+  touch-action: manipulation;
+}
+.proj-btn:hover {
+  background: #1f2937;
+  border-color: rgba(255,255,255,0.25);
+}
+.proj-btn-primary {
+  background: var(--accent, #6366f1);
+  border-color: var(--accent, #6366f1);
+  color: #ffffff;
+  font-weight: 700;
+}
+.proj-btn-primary:hover {
+  filter: brightness(1.1);
+}
+.proj-btn-danger {
+  color: #f87171;
+  border-color: rgba(239,68,68,0.3);
+}
+.proj-btn-danger:hover {
+  background: rgba(239,68,68,0.15);
+}
+
+.proj-filter-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+  align-items: center;
+}
+.proj-search-box {
+  flex: 1;
+  min-width: 240px;
+  position: relative;
+}
+.proj-search-box input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px 9px 34px;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 8px;
+  background: #0d1117;
+  color: #f1f5f9;
+  font-size: 12px;
+  outline: none;
+}
+.proj-search-box input:focus {
+  border-color: var(--accent, #6366f1);
+  box-shadow: 0 0 0 2px rgba(99,102,241,0.2);
+}
+.proj-search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #64748b;
+  font-size: 12px;
+  pointer-events: none;
+}
+.proj-select-filter {
+  padding: 9px 12px;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 8px;
+  background: #0d1117;
+  color: #f1f5f9;
+  font-size: 11px;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+  min-width: 130px;
+}
+.proj-select-filter:focus {
+  border-color: var(--accent, #6366f1);
+}
+
+.proj-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 16px;
+}
+.proj-card {
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 12px;
+  background: #0a0d14;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+  overflow: hidden;
+}
+.proj-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255,255,255,0.22);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+}
+.proj-card-accent-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+}
+.proj-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.proj-category-pill {
+  font-size: 10px;
+  font-weight: 700;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.proj-color-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.proj-card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  word-break: break-word;
+  line-height: 1.35;
+}
+.proj-card-desc {
+  margin: 0;
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 36px;
+}
+.proj-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: auto;
+}
+.proj-tag-chip {
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(255,255,255,0.06);
+  color: #cbd5e1;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.proj-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  padding-top: 10px;
+  margin-top: 4px;
+}
+.proj-card-updated {
+  font-size: 10px;
+  color: #64748b;
+}
+.proj-card-actions {
+  display: flex;
+  gap: 6px;
+}
+.proj-card-btn {
+  padding: 4px 8px;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 5px;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.proj-card-btn:hover {
+  background: rgba(255,255,255,0.08);
+  color: #ffffff;
+}
+
+.proj-empty-state, .proj-locked-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 60px 20px;
+  border: 1px dashed rgba(255,255,255,0.15);
+  border-radius: 16px;
+  background: #06090e;
+  gap: 12px;
+  margin: 30px auto;
+  max-width: 520px;
+}
+.proj-state-glyph {
+  font-size: 38px;
+  margin-bottom: 4px;
+}
+.proj-state-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+}
+.proj-state-desc {
+  margin: 0;
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.55;
+  max-width: 400px;
+}
+
+/* Modals */
+.proj-modal-overlay[hidden] { display: none !important; }
+.proj-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 230;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(4px);
+}
+.proj-modal-card {
+  width: min(520px, 100%);
+  max-height: 92dvh;
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 16px;
+  background: #0d1117;
+  color: #f1f5f9;
+  box-shadow: 0 16px 36px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.proj-modal-card h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.proj-modal-card p {
+  margin: 0;
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.5;
+}
+.proj-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.proj-form-group label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+.proj-form-group input, .proj-form-group select, .proj-form-group textarea {
+  padding: 10px;
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 8px;
+  background: #161b22;
+  color: #f1f5f9;
+  font-size: 12px;
+  outline: none;
+}
+.proj-form-group input:focus, .proj-form-group select:focus, .proj-form-group textarea:focus {
+  border-color: var(--accent, #6366f1);
+  box-shadow: 0 0 0 2px rgba(99,102,241,0.25);
+}
+.proj-form-group textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+.proj-color-picker-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.proj-color-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: transform 0.1s;
+}
+.proj-color-swatch:hover { transform: scale(1.15); }
+.proj-color-swatch.active { border-color: #ffffff; transform: scale(1.15); }
+.proj-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.proj-modal-error {
+  padding: 8px 12px;
+  border: 1px solid rgba(239,68,68,0.4);
+  border-radius: 8px;
+  background: rgba(239,68,68,0.15);
+  color: #fca5a5;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.proj-modal-error[hidden] { display: none !important; }
+
+/* Document Hub & Template Selector Styles (Milestones 1B.1 + 1B.2) */
+.proj-hub-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  margin-bottom: 16px;
+}
+.proj-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  color: #94a3b8;
+}
+.proj-back-btn {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.15);
+  color: #f1f5f9;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.proj-back-btn:hover {
+  background: rgba(255,255,255,0.08);
+  border-color: rgba(255,255,255,0.3);
+}
+.proj-hub-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.proj-subtabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+.proj-subtab {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: #94a3b8;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.proj-subtab:hover:not(:disabled) {
+  color: #f1f5f9;
+}
+.proj-subtab.active {
+  color: #3b82f6;
+  border-bottom-color: #3b82f6;
+}
+.proj-subtab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.proj-template-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+.proj-template-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: #0f131c;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.proj-template-card:hover {
+  border-color: rgba(59,130,246,0.5);
+  background: #141a27;
+}
+.proj-template-card.selected {
+  border-color: #3b82f6;
+  background: rgba(59,130,246,0.12);
+  box-shadow: 0 0 0 1px #3b82f6;
+}
+.proj-template-icon {
+  font-size: 22px;
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.proj-template-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+.proj-template-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+}
+.proj-template-desc {
+  font-size: 11px;
+  color: #94a3b8;
+  line-height: 1.4;
+}
+.proj-template-tag {
+  align-self: flex-start;
+  margin-top: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255,255,255,0.06);
+  color: #cbd5e1;
+  text-transform: uppercase;
+}
+.proj-doc-card {
+  background: #0a0c10;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.15s, transform 0.12s;
+  position: relative;
+}
+.proj-doc-card:hover {
+  border-color: rgba(255,255,255,0.25);
+  transform: translateY(-2px);
+}
+.proj-doc-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.proj-doc-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  word-break: break-word;
+  line-height: 1.35;
+}
+.proj-doc-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+.proj-doc-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+.proj-undo-banner {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: #1e293b;
+  color: #ffffff;
+  border: 1px solid rgba(255,255,255,0.2);
+  padding: 10px 16px;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  z-index: 1000;
+}
+
+@media (max-width: 768px) {
+  .projects-workspace-root {
+    padding: 12px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .proj-grid {
+    grid-template-columns: 1fr;
+  }
+  .proj-filter-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .proj-btn {
+    min-height: 48px;
+    justify-content: center;
+  }
+}
+
+/* ==========================================================================
+   STRUCTURED LONG-PAGE CANVAS & HEADING ACCORDION STYLES (Milestone 1B.3)
+   ========================================================================== */
+.proj-canvas-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #080a0f;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.proj-canvas-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.proj-canvas-type-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+.proj-canvas-title-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.proj-canvas-title-input {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 2px 6px;
+  width: 100%;
+  max-width: 600px;
+  outline: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+.proj-canvas-title-input:hover,
+.proj-canvas-title-input:focus {
+  border-color: rgba(255,255,255,0.25);
+  background: rgba(255,255,255,0.05);
+}
+.proj-canvas-subtitle {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-left: 6px;
+}
+.proj-canvas-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.proj-canvas-body {
+  padding: 20px 20px 100px 20px;
+  max-width: 980px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.proj-heading-card {
+  background: #0b0f17;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+.proj-heading-card:hover {
+  border-color: rgba(255,255,255,0.24);
+}
+.proj-heading-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #111827;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  cursor: pointer;
+  user-select: none;
+}
+.proj-heading-toggle-btn {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 4px;
+  transition: color 0.15s, background 0.15s;
+}
+.proj-heading-toggle-btn:hover {
+  color: #ffffff;
+  background: rgba(255,255,255,0.1);
+}
+.proj-heading-title-input {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 4px 6px;
+  outline: none;
+  min-width: 0;
+}
+.proj-heading-title-input:hover,
+.proj-heading-title-input:focus {
+  border-color: rgba(255,255,255,0.25);
+  background: rgba(255,255,255,0.05);
+}
+.proj-confidence-pill {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+}
+.proj-confidence-high {
+  background: rgba(34,197,94,0.15);
+  color: #4ade80;
+  border: 1px solid rgba(34,197,94,0.3);
+}
+.proj-confidence-medium {
+  background: rgba(245,158,11,0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(245,158,11,0.3);
+}
+.proj-confidence-low {
+  background: rgba(148,163,184,0.15);
+  color: #cbd5e1;
+  border: 1px solid rgba(148,163,184,0.3);
+}
+.proj-classification-select {
+  background: #1f2937;
+  color: #e2e8f0;
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  outline: none;
+}
+.proj-classification-select:focus {
+  border-color: #3b82f6;
+}
+.proj-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.proj-heading-preview-box {
+  padding: 10px 14px;
+  background: #06090e;
+  border-top: 1px dashed rgba(255,255,255,0.1);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #94a3b8;
+  white-space: pre-wrap;
+  cursor: pointer;
+}
+.proj-heading-preview-box:hover {
+  background: #090d14;
+  color: #cbd5e1;
+}
+.proj-section-children {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.proj-block-item {
+  position: relative;
+  border-radius: 6px;
+  padding: 4px 8px;
+  transition: background 0.12s;
+}
+.proj-block-item:hover {
+  background: rgba(255,255,255,0.02);
+}
+.proj-block-textarea {
+  width: 100%;
+  background: transparent;
+  color: #e2e8f0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+  padding: 6px 8px;
+  resize: vertical;
+  min-height: 48px;
+  outline: none;
+}
+.proj-block-textarea:hover,
+.proj-block-textarea:focus {
+  border-color: rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.03);
+}
+.proj-block-code-editor {
+  width: 100%;
+  background: #05070a;
+  color: #38bdf8;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 10px;
+  resize: vertical;
+  outline: none;
+}
+.proj-block-callout {
+  padding: 10px 14px;
+  background: rgba(59,130,246,0.08);
+  border-left: 3px solid #3b82f6;
+  border-radius: 0 6px 6px 0;
+  color: #93c5fd;
+  font-size: 12px;
+}
+/* Sticky Section Navigation Dock */
+.proj-sticky-dock {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(11, 15, 23, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 999px;
+  padding: 6px 14px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+  z-index: 80;
+  max-width: 90vw;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.proj-dock-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #64748b;
+  text-transform: uppercase;
+}
+.proj-dock-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+  cursor: pointer;
+  transition: all 0.15s;
+  user-select: none;
+}
+.proj-dock-item:hover {
+  background: rgba(255,255,255,0.08);
+  color: #ffffff;
+}
+.proj-dock-item.active {
+  background: rgba(59,130,246,0.2);
+  color: #60a5fa;
+  border: 1px solid rgba(59,130,246,0.4);
+}
+.proj-dock-indicator {
+  font-size: 8px;
+  color: #3b82f6;
+}
+.proj-dock-divider {
+  color: #475569;
+  font-size: 12px;
+}
+.proj-dock-action-btn {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.15);
+  color: #cbd5e1;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.proj-dock-action-btn:hover {
+  background: rgba(255,255,255,0.15);
+  color: #ffffff;
+}
+@media (max-width: 768px) {
+  .proj-canvas-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .proj-canvas-header-right {
+    justify-content: flex-end;
+  }
+  .proj-heading-bar {
+    flex-wrap: wrap;
+    min-height: 48px;
+    padding: 10px;
+  }
+  .proj-heading-toggle-btn {
+    min-width: 48px;
+    min-height: 48px;
+  }
+  .proj-classification-select {
+    min-height: 48px;
+  }
+  .proj-sticky-dock {
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: calc(100% - 24px);
+    justify-content: space-between;
+  }
+}
+
+/* ==========================================================================
+   OBSIDIAN VAULT MANAGER (WP-2: Capability-Aware Test Vault Adapter UI)
+   ========================================================================== */
+.obs-workspace-root {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 28px;
+  overflow-y: auto;
+  min-height: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+.obs-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.obs-title-area h1 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.obs-subtitle {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.obs-state-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  background: var(--surface2);
+}
+.obs-state-pill[data-state="Saved to Vault"] { border-color: rgba(16,185,129,0.45); color: #34d399; background: rgba(16,185,129,0.12); }
+.obs-state-pill[data-state="Unsaved draft"] { border-color: rgba(245,158,11,0.45); color: #fbbf24; background: rgba(245,158,11,0.12); }
+.obs-state-pill[data-state="Permission required"],
+.obs-state-pill[data-state="Conflict detected"] { border-color: rgba(239,68,68,0.5); color: #f87171; background: rgba(239,68,68,0.12); }
+.obs-state-pill[data-state="Read-only"] { border-color: rgba(56,189,248,0.45); color: #38bdf8; background: rgba(56,189,248,0.12); }
+.obs-state-pill[data-state="Vault disconnected"] { color: var(--muted); }
+.obs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.obs-btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.obs-btn:hover { background: var(--hover); border-color: var(--accent); }
+.obs-btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.obs-btn-primary:hover { background: var(--accentHover); }
+.obs-banner {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.obs-banner.is-warn { border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.08); }
+.obs-banner.is-error { border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.1); color: #fca5a5; }
+.obs-grid {
+  display: grid;
+  grid-template-columns: minmax(250px, 320px) 1fr;
+  gap: 14px;
+  min-height: 360px;
+  flex: 1;
+}
+.obs-panel {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.obs-panel-head {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface2);
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.obs-file-list {
+  padding: 8px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+.obs-file-item {
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.obs-file-item:hover { background: var(--hover); }
+.obs-file-item.active { border-color: var(--accent); background: var(--accentMuted); }
+.obs-file-path { font-size: 10px; color: var(--muted); word-break: break-all; }
+.obs-editor-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+.obs-meta-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+}
+.obs-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.obs-field input, .obs-field select, .obs-textarea {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface2);
+  color: var(--ink);
+  padding: 6px 8px;
+  font-size: 12px;
+}
+.obs-textarea {
+  flex: 1;
+  min-height: 180px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  line-height: 1.5;
+}
+@media (max-width: 768px) {
+  .obs-grid { grid-template-columns: 1fr; }
+  .obs-btn { min-height: 48px; }
+}
 </style>
 </head>
 <body>
@@ -299,6 +1463,11 @@ button:active, .ribbon-tab:active, .nav-item:active, .vault-item:active, .layout
 <div class="app vault-locked">
   <header class="global" data-ag-id="NotesStudioPro_Header_Navbar">
     <button class="menu-toggle" id="menuToggle" title="Toggle Sidebar (Closed by default)" data-ag-id="NotesStudioPro_Header_ToggleMenu">☰ <span>Menu</span></button>
+    <div class="module-switcher" data-ag-id="NotesStudioPro_Header_ModuleSwitcher">
+      <button class="module-tab-btn active" id="viewNotesModuleBtn" type="button" title="Switch to Notes Studio Pro">📝 Notes</button>
+      <button class="module-tab-btn" id="viewProjectsModuleBtn" type="button" title="Switch to Projects Workspace">📁 Projects</button>
+      <button class="module-tab-btn" id="viewObsidianModuleBtn" type="button" title="Switch to Obsidian Vault Manager (WP-2 Test Vault)">🗂️ Vault</button>
+    </div>
     <div class="global-actions" data-ag-id="NotesStudioPro_Header_ActionControls">
       <button class="global-action primary-action" id="createNewNote" title="Create New Note">＋ New note</button>
       <button class="global-action" id="backupBtn" title="Export encrypted local vault backup"><span>⇩ Backup</span></button>
@@ -435,12 +1604,427 @@ button:active, .ribbon-tab:active, .nav-item:active, .vault-item:active, .layout
       <section class="canvas" id="canvas">
         <div class="panel-grid mode-threeBottom" id="panelGrid"></div>
       </section>
+
+      <!-- Projects Workspace Root Container (Phase 1A + 1B) -->
+      <section class="projects-workspace-root" id="projectsWorkspaceRoot" style="display:none;" data-ag-id="ProjectsWorkspace_Root_Container">
+        <div id="projDirectoryView">
+          <div class="proj-header" data-ag-id="ProjectsWorkspace_Header_Area">
+            <div class="proj-title-area">
+              <h1 class="proj-main-title">📁 Projects Workspace <span class="proj-badge dev-badge">Phase 1B · Multi-Template Hub</span></h1>
+              <div class="proj-subtitle">
+                <span>Client-side encrypted project library (PBKDF2 600,000 · AES-GCM-256)</span>
+                <span>·</span>
+                <span id="projQuotaInfo">Probing storage quota…</span>
+              </div>
+            </div>
+            <div class="proj-header-actions" data-ag-id="ProjectsWorkspace_Header_Actions">
+              <button class="proj-btn" id="projLockToggleBtn" type="button" title="Lock Projects Vault">🔒 Lock Vault</button>
+              <button class="proj-btn proj-btn-primary" id="projCreateBtn" type="button" title="Create New Project">＋ New Project</button>
+            </div>
+          </div>
+
+          <div class="proj-filter-toolbar" data-ag-id="ProjectsWorkspace_Filter_Toolbar">
+            <div class="proj-search-box">
+              <span class="proj-search-icon">🔍</span>
+              <input id="projSearchInput" type="text" placeholder="Search decrypted projects by title, description, or tags…" aria-label="Search projects">
+            </div>
+            <select class="proj-select-filter" id="projCategoryFilter" aria-label="Filter by category">
+              <option value="ALL">All Categories</option>
+              <option value="Engineering">Engineering</option>
+              <option value="Research">Research</option>
+              <option value="Operations">Operations</option>
+              <option value="Personal">Personal</option>
+              <option value="Creative">Creative</option>
+            </select>
+            <select class="proj-select-filter" id="projStatusFilter" aria-label="Filter by status">
+              <option value="ALL">All Statuses</option>
+              <option value="active">Active</option>
+              <option value="draft">Draft</option>
+              <option value="in-review">In Review</option>
+              <option value="completed">Completed</option>
+              <option value="archived">Archived</option>
+            </select>
+          </div>
+
+          <div class="proj-grid" id="projDirectoryGrid" data-ag-id="ProjectsWorkspace_Directory_Grid">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Project Document Hub View (Milestones 1B.1 + 1B.2) -->
+        <div id="projDocumentHubView" style="display:none;" data-ag-id="ProjectsWorkspace_DocumentHub_Container">
+          <div class="proj-hub-header">
+            <div class="proj-breadcrumb">
+              <button id="projBackToDirBtn" class="proj-back-btn" type="button">← Back to Projects</button>
+              <span>/</span>
+              <span id="projHubProjectTitle" style="color:#ffffff; font-weight:700;">Project</span>
+              <span id="projHubCategoryPill" class="proj-badge proj-badge-cat">Engineering</span>
+              <span id="projHubStatusPill" class="proj-badge proj-badge-status status-active">active</span>
+            </div>
+            <div class="proj-hub-top-row">
+              <div id="projHubDesc" style="font-size:12px; color:#94a3b8; max-width:650px;"></div>
+              <button class="proj-btn proj-btn-primary" id="projHubNewDocBtn" type="button">＋ New Note</button>
+            </div>
+          </div>
+
+          <div class="proj-subtabs">
+            <button class="proj-subtab active" type="button" data-subtab="docs">📄 Documents &amp; Notes <span id="projHubDocCount" class="proj-badge" style="background:#1e293b; color:#93c5fd; margin-left:4px;">0</span></button>
+            <button class="proj-subtab" type="button" data-subtab="threads" disabled title="Phase 2 (Conversation Importer)">💬 Threads (Phase 2)</button>
+            <button class="proj-subtab" type="button" data-subtab="vault" disabled title="Phase 3 (Knowledge Graph)">💡 Knowledge Vault (Phase 3)</button>
+          </div>
+
+          <div class="proj-filter-toolbar">
+            <div class="proj-search-box">
+              <span class="proj-search-icon">🔍</span>
+              <input id="projDocSearchInput" type="text" placeholder="Search notes by title or tags…" aria-label="Search notes">
+            </div>
+            <select class="proj-select-filter" id="projDocTemplateFilter" aria-label="Filter by note template">
+              <option value="ALL">All Note Types</option>
+              <option value="structured-long-page">Structured Long-Page</option>
+              <option value="matrix-toggle-table">Matrix / Toggle Table</option>
+              <option value="blank-mixed">Blank / Mixed</option>
+            </select>
+          </div>
+
+          <div class="proj-grid" id="projDocumentsList" data-ag-id="ProjectsWorkspace_Documents_List">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Structured Long-Page Canvas View (Milestone 1B.3) -->
+        <div id="projLongPageCanvasView" style="display:none;" data-ag-id="ProjectsWorkspace_LongPageCanvas_Container">
+          <header class="proj-canvas-header" data-ag-id="LongPageCanvas_Header_Toolbar">
+            <div class="proj-canvas-header-left">
+              <button id="projCanvasBackToHubBtn" class="proj-back-btn" type="button" title="Back to Document Hub">← Notes</button>
+              <span class="proj-canvas-type-icon" id="projCanvasTypeIcon" title="Structured Long-Page">📄</span>
+              <div class="proj-canvas-title-wrap">
+                <input type="text" id="projCanvasTitleInput" class="proj-canvas-title-input" placeholder="Note Title…" aria-label="Note Title">
+                <div class="proj-canvas-subtitle" id="projCanvasSubtitle">Structured Long-Page Canvas · Unified Block Engine</div>
+              </div>
+            </div>
+            <div class="proj-canvas-header-right">
+              <span class="proj-badge" id="projCanvasStatusBadge">Active</span>
+              <span class="proj-badge" id="projCanvasWordCountBadge">0 words</span>
+              <span class="proj-badge" id="projCanvasBlockCountBadge">0 blocks</span>
+              <button class="proj-btn proj-btn-secondary" id="projCanvasAddSectionBtn" type="button">＋ Add Section</button>
+              <button class="proj-btn proj-btn-primary" id="projCanvasSaveBtn" type="button">💾 Save Note</button>
+              <button class="proj-card-btn" id="projCanvasInspectBtn" type="button" title="Note Settings / Presets">⚙</button>
+            </div>
+          </header>
+
+          <main class="proj-canvas-body" id="projCanvasBody" data-ag-id="LongPageCanvas_Sections_ScrollCanvas">
+            <!-- Dynamically populated heading bars & blocks -->
+          </main>
+
+          <aside class="proj-sticky-dock" id="projStickyDock" data-ag-id="LongPageCanvas_Dock_StickyNav">
+            <div class="proj-dock-label">NAV DOCK:</div>
+            <div class="proj-dock-item active" id="projDockActiveItem" title="Jump to current active heading">
+              <span class="proj-dock-indicator">●</span>
+              <span class="proj-dock-text" id="projDockActiveText">Overview</span>
+            </div>
+            <div class="proj-dock-divider">›</div>
+            <div class="proj-dock-item upcoming" id="projDockUpcoming1" title="Jump to next heading">
+              <span class="proj-dock-text" id="projDockUpcomingText1">Architecture</span>
+            </div>
+            <div class="proj-dock-divider">›</div>
+            <div class="proj-dock-item upcoming" id="projDockUpcoming2" title="Jump to upcoming heading">
+              <span class="proj-dock-text" id="projDockUpcomingText2">Implementation</span>
+            </div>
+            <button id="projDockScrollTopBtn" class="proj-dock-action-btn" type="button" title="Scroll to Top">▲ Top</button>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Obsidian Vault Manager Root Container (WP-2: Disposable Test Vault Adapter) -->
+      <section class="obs-workspace-root" id="obsidianWorkspaceRoot" style="display:none;" data-ag-id="ObsidianVaultManager_Root_Container">
+        <div class="obs-header" data-ag-id="ObsidianVaultManager_Header_Area">
+          <div class="obs-title-area">
+            <h1>
+              <span>🗂️ Obsidian Vault Manager</span>
+              <span class="obs-state-pill" id="obsStatePill" data-state="Vault disconnected">● Vault disconnected</span>
+            </h1>
+            <div class="obs-subtitle">
+              <span id="obsCapabilitySummary">Detecting browser filesystem capabilities…</span>
+              <span>·</span>
+              <span>Scope: Disposable <code>Test_Obsidian_Vault</code> only</span>
+            </div>
+          </div>
+          <div class="obs-actions" data-ag-id="ObsidianVaultManager_Header_Actions">
+            <button class="obs-btn obs-btn-primary" id="obsConnectBtn" type="button">📂 Connect Test Vault</button>
+            <button class="obs-btn" id="obsRequestPermBtn" type="button" hidden>🔓 Grant Write Permission</button>
+            <button class="obs-btn" id="obsRefreshBtn" type="button" disabled>↻ Refresh Vault</button>
+            <button class="obs-btn" id="obsNewTestNoteBtn" type="button" disabled>＋ New Test Note</button>
+            <label class="obs-btn" id="obsWebkitFallbackLabel" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;" title="Read/Stage Fallback only — no direct two-way write">
+              <span>📥 Stage Folder (Read-Only Fallback)</span>
+              <input id="obsWebkitDirInput" type="file" webkitdirectory multiple hidden>
+            </label>
+          </div>
+        </div>
+
+        <div class="obs-banner" id="obsStatusBanner" role="status" aria-live="polite">
+          Connect a disposable <strong>Test_Obsidian_Vault</strong> folder via user gesture. <code>.obsidian/</code> is excluded from writes and pre-existing unmanaged files are preserved.
+        </div>
+
+        <div class="obs-grid">
+          <div class="obs-panel" data-ag-id="ObsidianVaultManager_Sidebar_FileTree">
+            <div class="obs-panel-head">
+              <span>Eligible Vault Files (<span id="obsFileCount">0</span>)</span>
+              <span id="obsVaultNameLabel" style="color:var(--muted);">No folder</span>
+            </div>
+            <div class="obs-file-list" id="obsFileList"></div>
+          </div>
+
+          <div class="obs-panel" data-ag-id="ObsidianVaultManager_Editor_Pane">
+            <div class="obs-panel-head">
+              <span id="obsActiveFileLabel">Select or create a synthetic test note</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="obs-btn obs-btn-primary" id="obsSaveBtn" type="button" disabled style="min-height:28px;padding:3px 10px;font-size:11px;">💾 Save to Vault</button>
+                <button class="obs-btn" id="obsSaveConflictCopyBtn" type="button" hidden style="min-height:28px;padding:3px 10px;font-size:11px;border-color:rgba(245,158,11,0.5);color:#fbbf24;">⧉ Save Conflict Copy</button>
+                <button class="obs-btn" id="obsExportStagedBtn" type="button" disabled style="min-height:28px;padding:3px 10px;font-size:11px;">⇩ Download Staged .md</button>
+              </div>
+            </div>
+            <div class="obs-editor-body">
+              <div class="obs-meta-row">
+                <label class="obs-field">
+                  <span>Relative Vault Path</span>
+                  <input id="obsPathInput" type="text" placeholder="Notes Studio Pro/01-Workbench/Notes/test.md" readonly>
+                </label>
+                <label class="obs-field">
+                  <span>Canonical Section Type (11 IDs)</span>
+                  <select id="obsSectionTypeSelect">
+                    <option value="general">general (General)</option>
+                    <option value="summary">summary (Summary)</option>
+                    <option value="verification">verification (Verification)</option>
+                    <option value="files">files (Files / Locations)</option>
+                    <option value="next_steps">next_steps (Next Steps)</option>
+                    <option value="architecture">architecture (Architecture)</option>
+                    <option value="decision">decision (Decision)</option>
+                    <option value="recommendation">recommendation (Recommendation)</option>
+                    <option value="requirements">requirements (Requirements)</option>
+                    <option value="code">code (Code / Commands)</option>
+                    <option value="risks">risks (Risks / Questions)</option>
+                  </select>
+                </label>
+                <label class="obs-field">
+                  <span>Legacy UI Label (Preserved)</span>
+                  <input id="obsLegacyTypeInput" type="text" placeholder="e.g. Specification, Notes" readonly>
+                </label>
+              </div>
+              <label class="obs-field" style="flex:1;min-height:0;">
+                <span>Markdown Body (Drafts preserved on conflict or permission failure)</span>
+                <textarea class="obs-textarea" id="obsBodyInput" placeholder="Connect Test_Obsidian_Vault and open a .md file…"></textarea>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <footer class="status">
         <span id="previewStatus">● Waiting for local vault unlock</span>
         <span>Drag (⋮) on tabs to resize · Horizontal scroll buttons (◀ ▶) active</span>
       </footer>
     </main>
   </div>
+</div>
+
+<!-- Create / Edit Project Modal -->
+<div class="proj-modal-overlay" id="projModalOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="projModalTitle">
+  <div class="proj-modal-card">
+    <h2 id="projModalTitle">Create New Project</h2>
+    <p>Organize multiple documents, research notes, and transcripts in a sovereign encrypted project.</p>
+    <div class="proj-modal-error" id="projModalError" hidden></div>
+    <form id="projForm" onsubmit="return false;">
+      <input type="hidden" id="projFormId" value="">
+      <div class="proj-form-group">
+        <label for="projFormName">Project Title *</label>
+        <input id="projFormName" type="text" placeholder="e.g. Autonomous Trading Engine" required maxlength="150" autocomplete="off">
+      </div>
+      <div class="proj-form-group">
+        <label for="projFormDesc">Project Objective / Description</label>
+        <textarea id="projFormDesc" placeholder="Brief mission statement, constraints, or goals for this project…" maxlength="1000"></textarea>
+      </div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div class="proj-form-group">
+          <label for="projFormCategory">Category</label>
+          <select id="projFormCategory">
+            <option value="Engineering" selected>Engineering</option>
+            <option value="Research">Research</option>
+            <option value="Operations">Operations</option>
+            <option value="Personal">Personal</option>
+            <option value="Creative">Creative</option>
+          </select>
+        </div>
+        <div class="proj-form-group">
+          <label for="projFormStatus">Status</label>
+          <select id="projFormStatus">
+            <option value="active" selected>Active</option>
+            <option value="draft">Draft</option>
+            <option value="in-review">In Review</option>
+            <option value="completed">Completed</option>
+            <option value="archived">Archived</option>
+          </select>
+        </div>
+      </div>
+      <div class="proj-form-group">
+        <label>Accent Color</label>
+        <div class="proj-color-picker-row" id="projColorPickerRow">
+          <span class="proj-color-swatch active" data-color="#3b82f6" style="background:#3b82f6" title="Blue"></span>
+          <span class="proj-color-swatch" data-color="#10b981" style="background:#10b981" title="Emerald"></span>
+          <span class="proj-color-swatch" data-color="#f59e0b" style="background:#f59e0b" title="Amber"></span>
+          <span class="proj-color-swatch" data-color="#ef4444" style="background:#ef4444" title="Rose"></span>
+          <span class="proj-color-swatch" data-color="#8b5cf6" style="background:#8b5cf6" title="Purple"></span>
+          <span class="proj-color-swatch" data-color="#ec4899" style="background:#ec4899" title="Pink"></span>
+          <span class="proj-color-swatch" data-color="#06b6d4" style="background:#06b6d4" title="Cyan"></span>
+        </div>
+      </div>
+      <div class="proj-form-group">
+        <label for="projFormTags">Tags (comma-separated)</label>
+        <input id="projFormTags" type="text" placeholder="architecture, websockets, finance" maxlength="200" autocomplete="off">
+      </div>
+      <div class="proj-modal-actions">
+        <button class="proj-btn" id="projFormCancelBtn" type="button">Cancel</button>
+        <button class="proj-btn proj-btn-primary" id="projFormSubmitBtn" type="button">Save Project</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Projects Passphrase Setup & Unlock Modal -->
+<div class="proj-modal-overlay" id="projPassphraseOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="projPassTitle">
+  <div class="proj-modal-card">
+    <h2 id="projPassTitle">Projects Sovereign Vault</h2>
+    <p id="projPassSubtitle">Independent cryptographic storage for your projects, threads, and assets.</p>
+    <div class="proj-modal-error" id="projPassError" hidden></div>
+
+    <!-- First Time Setup Sub-View -->
+    <div id="projPassSetupView" hidden>
+      <div class="proj-form-group">
+        <label for="projSetupPass">Create Projects Master Passphrase (minimum 12 characters) *</label>
+        <input id="projSetupPass" type="password" autocomplete="new-password" placeholder="At least 12 characters recommended">
+      </div>
+      <div class="proj-form-group">
+        <label for="projSetupPassConfirm">Confirm Master Passphrase *</label>
+        <input id="projSetupPassConfirm" type="password" autocomplete="new-password" placeholder="Re-type passphrase to confirm">
+      </div>
+      <label style="display:flex; align-items:flex-start; gap:8px; margin: 8px 0; font-size:11px; color:#cbd5e1; cursor:pointer;">
+        <input id="projSetupConfirmCheck" type="checkbox" style="margin-top:2px;">
+        <span>I understand that if I lose this passphrase, my encrypted Projects data cannot be recovered by anyone. Zero backdoor or automatic recovery exists.</span>
+      </label>
+      <div class="proj-modal-actions">
+        <button class="proj-btn" id="projSetupCancelBtn" type="button">Cancel</button>
+        <button class="proj-btn proj-btn-primary" id="projSetupSubmitBtn" type="button">Initialize &amp; Unlock</button>
+      </div>
+    </div>
+
+    <!-- Unlock Existing Sub-View -->
+    <div id="projPassUnlockView" hidden>
+      <div class="proj-form-group">
+        <label for="projUnlockPass">Enter Projects Master Passphrase *</label>
+        <input id="projUnlockPass" type="password" autocomplete="current-password" placeholder="Enter passphrase to unlock projects">
+      </div>
+      <div class="proj-modal-actions">
+        <button class="proj-btn" id="projUnlockCancelBtn" type="button">Cancel</button>
+        <button class="proj-btn proj-btn-primary" id="projUnlockSubmitBtn" type="button">Unlock Vault</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create New Document / Template Selector Modal (Milestone 1B.1) -->
+<div class="proj-modal-overlay" id="projNewDocModalOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="projNewDocModalTitle" data-ag-id="ProjectsWorkspace_NewDocModal_Container">
+  <div class="proj-modal-card" style="max-width:540px;">
+    <h2 id="projNewDocModalTitle">Create New Sovereign Note</h2>
+    <p>Choose a starting template. All templates use the Unified Block Tree and can be freely composed or converted at any time.</p>
+    <div class="proj-modal-error" id="projNewDocModalError" hidden></div>
+    <form id="projNewDocForm" onsubmit="return false;">
+      <div class="proj-form-group">
+        <label for="projNewDocTitle">Note Title *</label>
+        <input id="projNewDocTitle" type="text" placeholder="e.g. Distributed Consensus Engine Analysis" required maxlength="150" autocomplete="off">
+      </div>
+      <div class="proj-form-group">
+        <label>Starting Layout Template</label>
+        <div class="proj-template-selector" id="projTemplateSelector">
+          <div class="proj-template-option active" data-template="structured-long-page">
+            <span class="proj-template-icon">📄</span>
+            <div class="proj-template-info">
+              <span class="proj-template-title">Structured Long-Page Note</span>
+              <span class="proj-template-desc">Hierarchical long-form note with automatic heading bars, collapsible sections, dock navigation, and deep conversation-to-sections extraction.</span>
+              <span class="proj-template-tag">Research & Specs</span>
+            </div>
+          </div>
+          <div class="proj-template-option" data-template="matrix-toggle-table">
+            <span class="proj-template-icon">⊞</span>
+            <div class="proj-template-info">
+              <span class="proj-template-title">Matrix / Toggle Table Note</span>
+              <span class="proj-template-desc">Multi-dimensional comparison and tracking matrix with toggleable row headers, collapsible axes, checklist cells, and live metadata badges.</span>
+              <span class="proj-template-tag">Comparisons & Audits</span>
+            </div>
+          </div>
+          <div class="proj-template-option" data-template="blank-mixed">
+            <span class="proj-template-icon">✍</span>
+            <div class="proj-template-info">
+              <span class="proj-template-title">Blank / Mixed Note</span>
+              <span class="proj-template-desc">Clean slate starting with flexible blocks. Freely combine matrices, tabs, callouts, and long-form headings in any composition.</span>
+              <span class="proj-template-tag">Flexible Canvas</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="proj-modal-actions">
+        <button class="proj-btn" id="projNewDocCancelBtn" type="button">Cancel</button>
+        <button class="proj-btn proj-btn-primary" id="projNewDocSubmitBtn" type="button">Create Note</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Document Inspector & Layout Preset Switcher Modal (Milestone 1B.1 + 1B.2) -->
+<div class="proj-modal-overlay" id="projDocDetailModalOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="projDocDetailModalTitle" data-ag-id="ProjectsWorkspace_DocInspector_Container">
+  <div class="proj-modal-card" style="max-width:520px;">
+    <h2 id="projDocDetailModalTitle">Note Inspector & Settings</h2>
+    <p>View note metadata and switch presentation layout presets without modifying block content.</p>
+    <div class="proj-modal-error" id="projDocDetailModalError" hidden></div>
+    <form id="projDocDetailForm" onsubmit="return false;">
+      <input type="hidden" id="projDocDetailId" value="">
+      <div class="proj-form-group">
+        <label for="projDocDetailTitle">Note Title *</label>
+        <input id="projDocDetailTitle" type="text" required maxlength="150" autocomplete="off">
+      </div>
+      <div class="proj-form-group">
+        <label for="projDocDetailLayoutPreset">Presentation Layout Preset</label>
+        <select id="projDocDetailLayoutPreset" class="proj-select" style="width:100%;">
+          <option value="long-page">Structured Long-Page (Hierarchical Headings)</option>
+          <option value="matrix">Toggle Matrix Grid (Comparison & Audits)</option>
+          <option value="hybrid-dashboard">Hybrid Section + Matrix Dashboard</option>
+          <option value="compact-list">Compact Outline & List</option>
+        </select>
+        <span style="font-size:10px; color:#94a3b8; margin-top:4px; display:block;">
+          Switching layout presets is 100% lossless: block contents and structural nesting remain fully preserved.
+        </span>
+      </div>
+      <div class="proj-form-group" style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px; font-size:11px; color:#cbd5e1; display:flex; flex-direction:column; gap:4px;">
+        <div><strong>Original Template:</strong> <span id="projDocDetailTemplateOrigin">-</span></div>
+        <div><strong>Total Word Count:</strong> <span id="projDocDetailWordCount">0</span> words</div>
+        <div><strong>Total Block Nodes:</strong> <span id="projDocDetailBlockCount">0</span> blocks</div>
+        <div><strong>Created:</strong> <span id="projDocDetailCreatedAt">-</span></div>
+        <div><strong>Last Updated:</strong> <span id="projDocDetailUpdatedAt">-</span></div>
+      </div>
+      <div class="proj-modal-actions" style="justify-content:space-between;">
+        <button class="proj-btn" id="projDocDetailDeleteBtn" type="button" style="color:#f87171; border-color:rgba(248,113,113,0.3);">Delete Note</button>
+        <div style="display:flex; gap:8px;">
+          <button class="proj-btn" id="projDocDetailCancelBtn" type="button">Close</button>
+          <button class="proj-btn proj-btn-primary" id="projDocDetailSaveBtn" type="button">Save Changes</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Floating Undo Banner (Milestone 1B.1) -->
+<div class="proj-undo-banner" id="projUndoBanner" style="display:none;" role="status" aria-live="polite" data-ag-id="ProjectsWorkspace_UndoBanner">
+  <span id="projUndoMessage">Note archived.</span>
+  <button id="projUndoBtn" class="proj-btn proj-btn-primary" type="button" style="padding:4px 10px; font-size:11px; min-height:28px;">Undo</button>
+  <button id="projUndoDismissBtn" class="proj-btn" type="button" style="padding:4px 8px; font-size:11px; min-height:28px;">✕</button>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -2405,6 +3989,3150 @@ window.addEventListener('online', () => {
     if (r.ok) setTimeout(() => location.reload(), 600);
   }).catch(() => {});
 });
+
+/* ==========================================================================
+   NOTES STUDIO PRO — PROJECTS WORKSPACE ENGINE (PHASE 1A)
+   Sovereign Encrypted Multi-Project Workspace
+   Storage: IndexedDB 'om_os_notes_pro_vault_db' (Version 1, 12 Object Stores)
+   Security: PBKDF2-HMAC-SHA256 (600,000 iterations), AES-GCM-256 with AAD
+   Isolation: Completely separated from legacy Notes Studio Pro localStorage vault
+   ========================================================================== */
+
+(function initProjectsWorkspace() {
+  const PROJ_DB_NAME = 'om_os_notes_pro_vault_db';
+  const PROJ_DB_VERSION = 1;
+  const PROJ_PBKDF2_ITERATIONS = 600000;
+  const PROJ_CANARY_VALUE = 'OM_PROJECTS_VAULT_CANARY_V1';
+
+  let currentProjectsCryptoKey = null;
+  let cachedDecryptedProjects = [];
+  let selectedFormColor = '#3b82f6';
+  let currentActiveProjectId = null;
+  let currentProjectDocuments = [];
+  let lastDeletedDoc = null;
+  let undoBannerTimer = null;
+  let selectedNewDocTemplate = 'structured-long-page';
+
+  // Base64 & Buffer Utilities
+  function buf2b64(buf) {
+    const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    let binary = '';
+    for (let i = 0; i < u8.length; i++) {
+      binary += String.fromCharCode(u8[i]);
+    }
+    return btoa(binary);
+  }
+
+  function b642buf(b64) {
+    const binary = atob(b64);
+    const u8 = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      u8[i] = binary.charCodeAt(i);
+    }
+    return u8;
+  }
+
+  // --- IndexedDB Adapter ---
+  function openProjectsDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(PROJ_DB_NAME, PROJ_DB_VERSION);
+      req.onupgradeneeded = (e) => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('vault_metadata')) {
+          db.createObjectStore('vault_metadata', { keyPath: 'key' });
+        }
+        if (!db.objectStoreNames.contains('projects')) {
+          const s = db.createObjectStore('projects', { keyPath: 'id' });
+          s.createIndex('status', 'status', { unique: false });
+          s.createIndex('updatedAt', 'updatedAt', { unique: false });
+        }
+        if (!db.objectStoreNames.contains('threads')) {
+          const s = db.createObjectStore('threads', { keyPath: 'id' });
+          s.createIndex('projectId', 'projectId', { unique: false });
+          s.createIndex('updatedAt', 'updatedAt', { unique: false });
+          s.createIndex('sourceFormat', 'sourceFormat', { unique: false });
+        }
+        if (!db.objectStoreNames.contains('messages')) {
+          const s = db.createObjectStore('messages', { keyPath: 'id' });
+          s.createIndex('threadId', 'threadId', { unique: false });
+          s.createIndex('projectId', 'projectId', { unique: false });
+          s.createIndex('turnIndex', 'turnIndex', { unique: false });
+          s.createIndex('parentMessageId', 'parentMessageId', { unique: false });
+        }
+        if (!db.objectStoreNames.contains('topics')) {
+          const s = db.createObjectStore('topics', { keyPath: 'id' });
+          s.createIndex('projectId', 'projectId', { unique: false });
+          s.createIndex('parentTopicId', 'parentTopicId', { unique: false });
+        }
+        if (!db.objectStoreNames.contains('topic_memberships')) {
+          const s = db.createObjectStore('topic_memberships', { keyPath: 'id' });
+          s.createIndex('topicId', 'topicId', { unique: false });
+          s.createIndex('messageId', 'messageId', { unique: false });
+          s.createIndex('projectId', 'projectId', { unique: false });
+        }
+        if (!db.objectStoreNames.contains('extracted_knowledge')) {
+          const s = db.createObjectStore('extracted_knowledge', { keyPath: 'id' });
+          s.createIndex('projectId', 'projectId', { unique: false });
+          s.createIndex('threadId', 'threadId', { unique: false });
+          s.createIndex('kind', 'kind', { unique: false });
+          s.createIndex('status', 'status', { unique: false });
+        }
+        if (!db.objectStoreNames.contains('documents')) {
+          const s = db.createObjectStore('documents', { keyPath: 'id' });
+          s.createIndex('projectId', 'projectId', { unique: false });
+          s.createIndex('updatedAt', 'updatedAt', { unique: false });
+        }
+        if (!db.objectStoreNames.contains('revisions')) {
+          const s = db.createObjectStore('revisions', { keyPath: 'id' });
+          s.createIndex('documentId', 'documentId', { unique: false });
+          s.createIndex('projectId', 'projectId', { unique: false });
+          s.createIndex('revisionNumber', 'revisionNumber', { unique: false });
+        }
+        if (!db.objectStoreNames.contains('attachments')) {
+          const s = db.createObjectStore('attachments', { keyPath: 'id' });
+          s.createIndex('projectId', 'projectId', { unique: false });
+          s.createIndex('mimeType', 'mimeType', { unique: false });
+        }
+        if (!db.objectStoreNames.contains('sources')) {
+          const s = db.createObjectStore('sources', { keyPath: 'id' });
+          s.createIndex('projectId', 'projectId', { unique: false });
+          s.createIndex('status', 'status', { unique: false });
+          s.createIndex('createdAt', 'createdAt', { unique: false });
+        }
+        if (!db.objectStoreNames.contains('import_activity_logs')) {
+          const s = db.createObjectStore('import_activity_logs', { keyPath: 'id' });
+          s.createIndex('projectId', 'projectId', { unique: false });
+          s.createIndex('status', 'status', { unique: false });
+          s.createIndex('timestamp', 'timestamp', { unique: false });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function dbGet(storeName, key) {
+    const db = await openProjectsDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readonly');
+      const store = tx.objectStore(storeName);
+      const req = store.get(key);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function dbPut(storeName, record) {
+    const db = await openProjectsDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readwrite');
+      const store = tx.objectStore(storeName);
+      const req = store.put(record);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function dbDelete(storeName, key) {
+    const db = await openProjectsDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readwrite');
+      const store = tx.objectStore(storeName);
+      const req = store.delete(key);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function dbGetAll(storeName) {
+    const db = await openProjectsDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readonly');
+      const store = tx.objectStore(storeName);
+      const req = store.getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  // --- Cryptography Subsystem ---
+  async function deriveProjectsKey(passphrase, saltBytes) {
+    const enc = new TextEncoder();
+    const baseKey = await crypto.subtle.importKey(
+      'raw',
+      enc.encode(passphrase),
+      { name: 'PBKDF2' },
+      false,
+      ['deriveKey']
+    );
+    return crypto.subtle.deriveKey(
+      {
+        name: 'PBKDF2',
+        salt: saltBytes,
+        iterations: PROJ_PBKDF2_ITERATIONS,
+        hash: 'SHA-256'
+      },
+      baseKey,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt']
+    );
+  }
+
+  async function encryptRecord(cryptoKey, storeName, recordId, plainObject) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const aadObj = { s: storeName, id: recordId, v: 1 };
+    const aadBytes = new TextEncoder().encode(JSON.stringify(aadObj));
+    const plainBytes = new TextEncoder().encode(JSON.stringify(plainObject));
+    const cipherBuffer = await crypto.subtle.encrypt(
+      {
+        name: 'AES-GCM',
+        iv: iv,
+        additionalData: aadBytes,
+        tagLength: 128
+      },
+      cryptoKey,
+      plainBytes
+    );
+    return {
+      id: recordId,
+      iv: buf2b64(iv),
+      ciphertext: buf2b64(cipherBuffer),
+      v: 1,
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  async function decryptRecord(cryptoKey, storeName, envelope) {
+    if (!envelope || !envelope.ciphertext || !envelope.iv) {
+      throw new Error('Invalid encrypted envelope structure');
+    }
+    const iv = b642buf(envelope.iv);
+    const cipherBytes = b642buf(envelope.ciphertext);
+    const aadObj = { s: storeName, id: envelope.id, v: envelope.v || 1 };
+    const aadBytes = new TextEncoder().encode(JSON.stringify(aadObj));
+    const plainBuffer = await crypto.subtle.decrypt(
+      {
+        name: 'AES-GCM',
+        iv: iv,
+        additionalData: aadBytes,
+        tagLength: 128
+      },
+      cryptoKey,
+      cipherBytes
+    );
+    const decStr = new TextDecoder().decode(plainBuffer);
+    return JSON.parse(decStr);
+  }
+
+  // --- Vault Lifecycle ---
+  async function isProjectsVaultInitialized() {
+    try {
+      const rec = await dbGet('vault_metadata', 'vault_initialized');
+      return !!(rec && rec.value === true);
+    } catch (err) {
+      return false;
+    }
+  }
+
+  async function setupProjectsPassphrase(passphrase) {
+    if (!passphrase || passphrase.length < 12) {
+      throw new Error('Passphrase must be at least 12 characters.');
+    }
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const cryptoKey = await deriveProjectsKey(passphrase, salt);
+    const canaryPlain = { canary: PROJ_CANARY_VALUE, createdAt: new Date().toISOString() };
+    const encryptedCanary = await encryptRecord(cryptoKey, 'vault_metadata', 'vault_canary', canaryPlain);
+
+    await dbPut('vault_metadata', { key: 'vault_salt', value: buf2b64(salt) });
+    await dbPut('vault_metadata', { key: 'vault_canary', value: encryptedCanary });
+    await dbPut('vault_metadata', { key: 'vault_initialized', value: true });
+
+    currentProjectsCryptoKey = cryptoKey;
+    return cryptoKey;
+  }
+
+  async function unlockProjectsVault(passphrase) {
+    const saltRec = await dbGet('vault_metadata', 'vault_salt');
+    if (!saltRec || !saltRec.value) {
+      throw new Error('Projects vault has not been initialized.');
+    }
+    const canaryRec = await dbGet('vault_metadata', 'vault_canary');
+    if (!canaryRec || !canaryRec.value) {
+      throw new Error('Vault canary missing or corrupted.');
+    }
+    const saltBytes = b642buf(saltRec.value);
+    const testKey = await deriveProjectsKey(passphrase, saltBytes);
+    try {
+      const decryptedCanary = await decryptRecord(testKey, 'vault_metadata', canaryRec.value);
+      if (!decryptedCanary || decryptedCanary.canary !== PROJ_CANARY_VALUE) {
+        throw new Error('Canary verification failed.');
+      }
+    } catch (err) {
+      throw new Error('Incorrect passphrase or corrupted canary. Decryption failed.');
+    }
+    currentProjectsCryptoKey = testKey;
+    return testKey;
+  }
+
+  function lockProjectsVault() {
+    currentProjectsCryptoKey = null;
+    cachedDecryptedProjects = [];
+    currentActiveProjectId = null;
+    currentProjectDocuments = [];
+    lastDeletedDoc = null;
+    hideUndoBanner();
+    backToProjectDirectory();
+    const lockBtn = document.getElementById('projLockToggleBtn');
+    if (lockBtn) lockBtn.textContent = '🔓 Unlock Vault';
+  }
+
+  // --- Project CRUD Operations ---
+  async function loadAndDecryptAllProjects() {
+    if (!currentProjectsCryptoKey) {
+      throw new Error('Projects vault is locked.');
+    }
+    const envelopes = await dbGetAll('projects');
+    const decryptedList = [];
+    for (const env of envelopes) {
+      try {
+        const proj = await decryptRecord(currentProjectsCryptoKey, 'projects', env);
+        decryptedList.push(proj);
+      } catch (err) {
+        console.error('[ProjectsWorkspace] Failed to decrypt envelope:', env.id, err);
+        decryptedList.push({
+          id: env.id,
+          title: '⚠️ [Decryption Failed / Tampered]',
+          description: 'Unable to decrypt project record. Authenticated tag or ciphertext mismatch.',
+          category: 'Unknown',
+          status: 'archived',
+          tags: ['tampered'],
+          color: '#ef4444',
+          createdAt: env.updatedAt || new Date().toISOString(),
+          updatedAt: env.updatedAt || new Date().toISOString(),
+          isCorrupted: true
+        });
+      }
+    }
+    decryptedList.sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
+    cachedDecryptedProjects = decryptedList;
+    return decryptedList;
+  }
+
+  async function saveProjectRecord(projectData) {
+    if (!currentProjectsCryptoKey) {
+      throw new Error('Projects vault is locked.');
+    }
+    if (!projectData.title || !projectData.title.trim()) {
+      throw new Error('Project title is required.');
+    }
+    const isNew = !projectData.id;
+    const now = new Date().toISOString();
+    const id = projectData.id || (crypto.randomUUID ? crypto.randomUUID() : ('proj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8)));
+    const cleanProj = {
+      id: id,
+      title: projectData.title.trim(),
+      description: (projectData.description || '').trim(),
+      category: projectData.category || 'Engineering',
+      status: projectData.status || 'active',
+      color: projectData.color || '#3b82f6',
+      tags: Array.isArray(projectData.tags) ? projectData.tags : (projectData.tags || '').split(',').map(t => t.trim()).filter(Boolean),
+      createdAt: projectData.createdAt || now,
+      updatedAt: now,
+      lastOpenedAt: projectData.lastOpenedAt || now
+    };
+
+    const envelope = await encryptRecord(currentProjectsCryptoKey, 'projects', id, cleanProj);
+    await dbPut('projects', envelope);
+
+    // Activity log entry
+    const logId = 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    const logEnvelope = await encryptRecord(currentProjectsCryptoKey, 'import_activity_logs', logId, {
+      id: logId,
+      projectId: id,
+      action: isNew ? 'project_created' : 'project_updated',
+      title: cleanProj.title,
+      timestamp: now,
+      status: 'success'
+    });
+    await dbPut('import_activity_logs', logEnvelope);
+
+    await loadAndDecryptAllProjects();
+    return cleanProj;
+  }
+
+  async function deleteProjectRecord(projectId) {
+    if (!currentProjectsCryptoKey) {
+      throw new Error('Projects vault is locked.');
+    }
+    await dbDelete('projects', projectId);
+    const logId = 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    const logEnvelope = await encryptRecord(currentProjectsCryptoKey, 'import_activity_logs', logId, {
+      id: logId,
+      projectId: projectId,
+      action: 'project_deleted',
+      timestamp: new Date().toISOString(),
+      status: 'success'
+    });
+    await dbPut('import_activity_logs', logEnvelope);
+
+    await loadAndDecryptAllProjects();
+  }
+
+  // --- UI Helpers & Renderers ---
+  function formatRelativeDate(isoStr) {
+    if (!isoStr) return '';
+    try {
+      const d = new Date(isoStr);
+      const diffSec = Math.floor((Date.now() - d.getTime()) / 1000);
+      if (diffSec < 60) return 'just now';
+      if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+      if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+      return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    } catch {
+      return isoStr;
+    }
+  }
+
+  async function updateQuotaDisplay() {
+    const el = document.getElementById('projQuotaInfo');
+    if (!el) return;
+    if (navigator.storage && navigator.storage.estimate) {
+      try {
+        const est = await navigator.storage.estimate();
+        const usedMB = ((est.usage || 0) / (1024 * 1024)).toFixed(1);
+        const quotaMB = ((est.quota || 0) / (1024 * 1024)).toFixed(0);
+        const pct = est.quota ? (((est.usage || 0) / est.quota) * 100).toFixed(1) : '0';
+        el.textContent = `Storage: ${usedMB} MB used of ${quotaMB} MB quota (${pct}%)`;
+      } catch (err) {
+        el.textContent = 'Storage: persistent IndexedDB active';
+      }
+    } else {
+      el.textContent = 'Storage: persistent IndexedDB active';
+    }
+  }
+
+  function renderProjectsGrid(filteredList) {
+    const grid = document.getElementById('projDirectoryGrid');
+    if (!grid) return;
+    const list = filteredList !== undefined ? filteredList : cachedDecryptedProjects;
+
+    if (!list || list.length === 0) {
+      grid.innerHTML = `
+        <div class="proj-empty-state" data-ag-id="ProjectsWorkspace_EmptyState">
+          <div class="proj-empty-icon">📁</div>
+          <div class="proj-empty-title">No Projects Found</div>
+          <div class="proj-empty-text">Create your first encrypted project to begin organizing threads, documents, and transcripts.</div>
+          <button class="proj-btn proj-btn-primary" id="projEmptyCreateBtn" type="button" style="margin-top:12px;">＋ Create First Project</button>
+        </div>
+      `;
+      const emptyBtn = document.getElementById('projEmptyCreateBtn');
+      if (emptyBtn) emptyBtn.addEventListener('click', openCreateModal);
+      return;
+    }
+
+    grid.innerHTML = list.map(p => {
+      const safeTitle = proEscapeHtml(p.title);
+      const safeDesc = proEscapeHtml(p.description || 'No description provided.');
+      const safeCat = proEscapeHtml(p.category || 'Engineering');
+      const safeStatus = proEscapeHtml(p.status || 'active');
+      const tags = Array.isArray(p.tags) ? p.tags : [];
+      const tagsHtml = tags.map(t => `<span class="proj-tag">#${proEscapeHtml(t)}</span>`).join('');
+      const color = p.color || '#3b82f6';
+      const isCorrupted = !!p.isCorrupted;
+
+      return `
+        <div class="proj-card ${isCorrupted ? 'is-corrupted' : ''}" data-proj-id="${p.id}" data-ag-id="ProjectsWorkspace_Card_${p.id}">
+          <div class="proj-card-top">
+            <span class="proj-color-bar" style="background:${color};"></span>
+            <span class="proj-badge proj-badge-cat">${safeCat}</span>
+            <span class="proj-badge proj-badge-status status-${safeStatus}">${safeStatus}</span>
+          </div>
+          <h3 class="proj-card-title">${safeTitle}</h3>
+          <p class="proj-card-desc">${safeDesc}</p>
+          <div class="proj-card-tags">${tagsHtml}</div>
+          <div class="proj-card-footer">
+            <span class="proj-date">${formatRelativeDate(p.updatedAt)}</span>
+            <div class="proj-card-actions">
+              ${!isCorrupted ? `<button class="proj-card-btn proj-reopen-btn" data-id="${p.id}" title="Reopen Project">Reopen</button>` : ''}
+              ${!isCorrupted ? `<button class="proj-card-btn proj-edit-btn" data-id="${p.id}" title="Edit Metadata">Edit</button>` : ''}
+              <button class="proj-card-btn proj-delete-btn" data-id="${p.id}" title="Delete Project">✕</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Attach card event listeners
+    grid.querySelectorAll('.proj-card').forEach(card => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('.proj-card-btn')) return;
+        const id = card.getAttribute('data-proj-id');
+        if (id) openProjectHub(id);
+      });
+    });
+
+    grid.querySelectorAll('.proj-reopen-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-id');
+        if (id) openProjectHub(id);
+      });
+    });
+
+    grid.querySelectorAll('.proj-edit-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-id');
+        const proj = cachedDecryptedProjects.find(p => p.id === id);
+        if (proj) openEditModal(proj);
+      });
+    });
+
+    grid.querySelectorAll('.proj-delete-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-id');
+        const proj = cachedDecryptedProjects.find(p => p.id === id);
+        const name = proj ? proj.title : 'this project';
+        if (confirm(`Permanently delete "${name}" from sovereign storage?`)) {
+          try {
+            await deleteProjectRecord(id);
+            applyFilters();
+            say(`Deleted project: ${name}`);
+          } catch (err) {
+            alert('Failed to delete project: ' + err.message);
+          }
+        }
+      });
+    });
+  }
+
+  function applyFilters() {
+    const searchVal = (document.getElementById('projSearchInput')?.value || '').toLowerCase().trim();
+    const catVal = document.getElementById('projCategoryFilter')?.value || 'ALL';
+    const statusVal = document.getElementById('projStatusFilter')?.value || 'ALL';
+
+    const filtered = cachedDecryptedProjects.filter(p => {
+      if (catVal !== 'ALL' && p.category !== catVal) return false;
+      if (statusVal !== 'ALL' && p.status !== statusVal) return false;
+      if (searchVal) {
+        const text = `${p.title || ''} ${p.description || ''} ${(p.tags || []).join(' ')}`.toLowerCase();
+        if (!text.includes(searchVal)) return false;
+      }
+      return true;
+    });
+
+    renderProjectsGrid(filtered);
+  }
+
+  // --- Modals: Create & Edit ---
+  function openCreateModal() {
+    const overlay = document.getElementById('projModalOverlay');
+    const title = document.getElementById('projModalTitle');
+    const err = document.getElementById('projModalError');
+    if (!overlay) return;
+
+    document.getElementById('projFormId').value = '';
+    document.getElementById('projFormName').value = '';
+    document.getElementById('projFormDesc').value = '';
+    document.getElementById('projFormCategory').value = 'Engineering';
+    document.getElementById('projFormStatus').value = 'active';
+    document.getElementById('projFormTags').value = '';
+    selectedFormColor = '#3b82f6';
+    updateColorSwatches();
+
+    if (err) { err.hidden = true; err.textContent = ''; }
+    if (title) title.textContent = 'Create New Project';
+    overlay.hidden = false;
+    document.getElementById('projFormName')?.focus();
+  }
+
+  function openEditModal(proj) {
+    const overlay = document.getElementById('projModalOverlay');
+    const title = document.getElementById('projModalTitle');
+    const err = document.getElementById('projModalError');
+    if (!overlay) return;
+
+    document.getElementById('projFormId').value = proj.id || '';
+    document.getElementById('projFormName').value = proj.title || '';
+    document.getElementById('projFormDesc').value = proj.description || '';
+    document.getElementById('projFormCategory').value = proj.category || 'Engineering';
+    document.getElementById('projFormStatus').value = proj.status || 'active';
+    document.getElementById('projFormTags').value = Array.isArray(proj.tags) ? proj.tags.join(', ') : (proj.tags || '');
+    selectedFormColor = proj.color || '#3b82f6';
+    updateColorSwatches();
+
+    if (err) { err.hidden = true; err.textContent = ''; }
+    if (title) title.textContent = 'Edit Project Metadata';
+    overlay.hidden = false;
+    document.getElementById('projFormName')?.focus();
+  }
+
+  function closeProjectModal() {
+    const overlay = document.getElementById('projModalOverlay');
+    if (overlay) overlay.hidden = true;
+  }
+
+  function updateColorSwatches() {
+    const swatches = document.querySelectorAll('#projColorPickerRow .proj-color-swatch');
+    swatches.forEach(s => {
+      const col = s.getAttribute('data-color');
+      if (col === selectedFormColor) {
+        s.classList.add('active');
+      } else {
+        s.classList.remove('active');
+      }
+    });
+  }
+
+  async function handleProjectFormSubmit() {
+    const id = document.getElementById('projFormId')?.value || '';
+    const title = document.getElementById('projFormName')?.value || '';
+    const desc = document.getElementById('projFormDesc')?.value || '';
+    const cat = document.getElementById('projFormCategory')?.value || 'Engineering';
+    const status = document.getElementById('projFormStatus')?.value || 'active';
+    const tagsStr = document.getElementById('projFormTags')?.value || '';
+    const errEl = document.getElementById('projModalError');
+
+    if (!title.trim()) {
+      if (errEl) { errEl.hidden = false; errEl.textContent = 'Project Title is required.'; }
+      return;
+    }
+
+    try {
+      const existing = id ? cachedDecryptedProjects.find(p => p.id === id) : null;
+      await saveProjectRecord({
+        id: id || undefined,
+        title: title,
+        description: desc,
+        category: cat,
+        status: status,
+        color: selectedFormColor,
+        tags: tagsStr,
+        createdAt: existing ? existing.createdAt : undefined
+      });
+      closeProjectModal();
+      applyFilters();
+      say(id ? 'Project updated' : 'Project created & encrypted');
+    } catch (err) {
+      if (errEl) { errEl.hidden = false; errEl.textContent = err.message || 'Failed to save project'; }
+    }
+  }
+
+  // --- Modals: Passphrase Setup & Unlock ---
+  async function promptProjectsPassphrase() {
+    const overlay = document.getElementById('projPassphraseOverlay');
+    const title = document.getElementById('projPassTitle');
+    const subtitle = document.getElementById('projPassSubtitle');
+    const setupView = document.getElementById('projPassSetupView');
+    const unlockView = document.getElementById('projPassUnlockView');
+    const errEl = document.getElementById('projPassError');
+
+    if (!overlay) return;
+    if (errEl) { errEl.hidden = true; errEl.textContent = ''; }
+
+    const isInit = await isProjectsVaultInitialized();
+    if (!isInit) {
+      title.textContent = 'Setup Projects Sovereign Vault';
+      subtitle.textContent = 'First-time setup: Create a master passphrase to secure your Projects workspace.';
+      setupView.hidden = false;
+      unlockView.hidden = true;
+      document.getElementById('projSetupPass').value = '';
+      document.getElementById('projSetupPassConfirm').value = '';
+      document.getElementById('projSetupConfirmCheck').checked = false;
+      overlay.hidden = false;
+      setTimeout(() => document.getElementById('projSetupPass')?.focus(), 50);
+    } else {
+      title.textContent = 'Unlock Projects Sovereign Vault';
+      subtitle.textContent = 'Enter your master passphrase to decrypt and open your Projects workspace.';
+      setupView.hidden = true;
+      unlockView.hidden = false;
+      document.getElementById('projUnlockPass').value = '';
+      overlay.hidden = false;
+      setTimeout(() => document.getElementById('projUnlockPass')?.focus(), 50);
+    }
+  }
+
+  function closePassphraseModal() {
+    const overlay = document.getElementById('projPassphraseOverlay');
+    if (overlay) overlay.hidden = true;
+  }
+
+  async function handlePassphraseSetupSubmit() {
+    const p1 = document.getElementById('projSetupPass')?.value || '';
+    const p2 = document.getElementById('projSetupPassConfirm')?.value || '';
+    const checked = document.getElementById('projSetupConfirmCheck')?.checked;
+    const errEl = document.getElementById('projPassError');
+    const submitBtn = document.getElementById('projSetupSubmitBtn');
+
+    if (p1.length < 12) {
+      if (errEl) { errEl.hidden = false; errEl.textContent = 'Passphrase must be at least 12 characters long.'; }
+      return;
+    }
+    if (p1 !== p2) {
+      if (errEl) { errEl.hidden = false; errEl.textContent = 'Passphrases do not match. Please re-enter.'; }
+      return;
+    }
+    if (!checked) {
+      if (errEl) { errEl.hidden = false; errEl.textContent = 'You must acknowledge the loss-of-passphrase warning.'; }
+      return;
+    }
+
+    try {
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Deriving Key (600k)…'; }
+      await setupProjectsPassphrase(p1);
+      closePassphraseModal();
+      const lockBtn = document.getElementById('projLockToggleBtn');
+      if (lockBtn) lockBtn.textContent = '🔒 Lock Vault';
+      await loadAndDecryptAllProjects();
+      applyFilters();
+      say('Projects Vault Initialized & Unlocked');
+    } catch (err) {
+      if (errEl) { errEl.hidden = false; errEl.textContent = err.message || 'Initialization failed.'; }
+    } finally {
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Initialize & Unlock'; }
+    }
+  }
+
+  async function handlePassphraseUnlockSubmit() {
+    const pass = document.getElementById('projUnlockPass')?.value || '';
+    const errEl = document.getElementById('projPassError');
+    const submitBtn = document.getElementById('projUnlockSubmitBtn');
+
+    if (!pass) {
+      if (errEl) { errEl.hidden = false; errEl.textContent = 'Passphrase is required.'; }
+      return;
+    }
+
+    try {
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Verifying (600k)…'; }
+      await unlockProjectsVault(pass);
+      closePassphraseModal();
+      const lockBtn = document.getElementById('projLockToggleBtn');
+      if (lockBtn) lockBtn.textContent = '🔒 Lock Vault';
+      await loadAndDecryptAllProjects();
+      applyFilters();
+      say('Projects Vault Unlocked');
+    } catch (err) {
+      if (errEl) { errEl.hidden = false; errEl.textContent = 'Incorrect passphrase or corrupted canary. Decryption failed.'; }
+    } finally {
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Unlock Vault'; }
+    }
+  }
+
+  // ==========================================================================
+  // UNIFIED BLOCK-TREE ENGINE (Milestone 1B.2)
+  // Single canonical recursive content tree supporting all starting templates
+  // ==========================================================================
+  const UnifiedBlockEngine = {
+    ALLOWED_BLOCK_TYPES: ['heading', 'paragraph', 'matrix', 'tabs', 'tabs-container', 'table', 'simple-table', 'code', 'checklist', 'callout', 'toggle', 'quote', 'divider', 'rich-text'],
+    MAX_DEPTH: 4,
+
+    normalizeBlockType(type) {
+      if (type === 'tabs-container') return 'tabs';
+      if (type === 'simple-table') return 'table';
+      return type;
+    },
+
+    validateBlockTree(blocks, depth = 0, parentType = null) {
+      if (!Array.isArray(blocks)) {
+        throw new Error('Blocks root or children must be an array');
+      }
+      if (depth >= this.MAX_DEPTH) {
+        throw new Error(`Exceeded maximum block nesting depth of ${this.MAX_DEPTH}`);
+      }
+
+      for (const b of blocks) {
+        if (!b || typeof b !== 'object') {
+          throw new Error('Invalid block node');
+        }
+        if (!b.id || typeof b.id !== 'string' || !b.id.startsWith('blk_')) {
+          throw new Error(`Block ID must be a non-empty string starting with "blk_": ${b.id}`);
+        }
+        if (!this.ALLOWED_BLOCK_TYPES.includes(b.type)) {
+          throw new Error(`Disallowed block type "${b.type}". Allowed types: ${this.ALLOWED_BLOCK_TYPES.join(', ')}`);
+        }
+        if (!b.data || typeof b.data !== 'object') {
+          throw new Error(`Block ${b.id} missing data payload object`);
+        }
+
+        const normType = this.normalizeBlockType(b.type);
+        const normParent = parentType ? this.normalizeBlockType(parentType) : null;
+
+        // Anti-recursion structural guards (DEF-01: Matrix allowed in tabs, only matrix in matrix rejected)
+        if (normType === 'matrix' && normParent === 'matrix') {
+          throw new Error('Matrix block cannot be nested inside another matrix container');
+        }
+        if (normType === 'tabs' && (normParent === 'tabs' || normParent === 'matrix')) {
+          throw new Error('Tabs block cannot be nested inside another tabs or matrix container');
+        }
+
+        if (b.children && Array.isArray(b.children) && b.children.length > 0) {
+          this.validateBlockTree(b.children, depth + 1, b.type);
+        }
+      }
+      return { valid: true };
+    },
+
+    createBlock(type, data = {}, children = []) {
+      if (!this.ALLOWED_BLOCK_TYPES.includes(type)) {
+        throw new Error(`Invalid block type: ${type}`);
+      }
+      const id = 'blk_' + (typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : (Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9)));
+      const now = new Date().toISOString();
+      return {
+        id,
+        type,
+        data: { ...data },
+        children: Array.isArray(children) ? [...children] : [],
+        createdAt: now,
+        updatedAt: now
+      };
+    },
+
+    findBlock(blocks, blockId, parent = null, path = []) {
+      if (!Array.isArray(blocks)) return null;
+      for (let i = 0; i < blocks.length; i++) {
+        const b = blocks[i];
+        if (b.id === blockId) {
+          return { block: b, parent, index: i, path: [...path, i] };
+        }
+        if (b.children && b.children.length > 0) {
+          const found = this.findBlock(b.children, blockId, b, [...path, i]);
+          if (found) return found;
+        }
+      }
+      return null;
+    },
+
+    insertBlock(blocks, targetParentId, block, index = -1) {
+      if (!block || !block.id) {
+        throw new Error('Cannot insert null or invalid block');
+      }
+      if (targetParentId === null || targetParentId === undefined) {
+        if (index >= 0 && index <= blocks.length) {
+          blocks.splice(index, 0, block);
+        } else {
+          blocks.push(block);
+        }
+      } else {
+        const found = this.findBlock(blocks, targetParentId);
+        if (!found) {
+          throw new Error(`Target parent block "${targetParentId}" not found`);
+        }
+        if (!Array.isArray(found.block.children)) {
+          found.block.children = [];
+        }
+        if (index >= 0 && index <= found.block.children.length) {
+          found.block.children.splice(index, 0, block);
+        } else {
+          found.block.children.push(block);
+        }
+      }
+      this.validateBlockTree(blocks);
+      return blocks;
+    },
+
+    updateBlock(blocks, blockId, patch = {}) {
+      const found = this.findBlock(blocks, blockId);
+      if (!found) {
+        throw new Error(`Block "${blockId}" not found for update`);
+      }
+      if (patch.data) {
+        found.block.data = { ...found.block.data, ...patch.data };
+      }
+      if (patch.children && Array.isArray(patch.children)) {
+        found.block.children = patch.children;
+      }
+      if (patch.sourceRef) {
+        found.block.sourceRef = patch.sourceRef;
+      }
+      found.block.updatedAt = new Date().toISOString();
+      this.validateBlockTree(blocks);
+      return found.block;
+    },
+
+    deleteBlock(blocks, blockId) {
+      const found = this.findBlock(blocks, blockId);
+      if (!found) {
+        throw new Error(`Block "${blockId}" not found for deletion`);
+      }
+      let removed = null;
+      if (found.parent) {
+        removed = found.parent.children.splice(found.index, 1)[0];
+      } else {
+        removed = blocks.splice(found.index, 1)[0];
+      }
+      return { deletedBlock: removed, blockId };
+    },
+
+    moveBlock(blocks, blockId, newParentId, newIndex = -1) {
+      const found = this.findBlock(blocks, blockId);
+      if (!found) {
+        throw new Error(`Block "${blockId}" not found for move`);
+      }
+      let movedBlock = null;
+      if (found.parent) {
+        movedBlock = found.parent.children.splice(found.index, 1)[0];
+      } else {
+        movedBlock = blocks.splice(found.index, 1)[0];
+      }
+
+      try {
+        this.insertBlock(blocks, newParentId, movedBlock, newIndex);
+      } catch (err) {
+        // Rollback move on validation failure (depth limit or anti-recursion)
+        if (found.parent) {
+          found.parent.children.splice(found.index, 0, movedBlock);
+        } else {
+          blocks.splice(found.index, 0, movedBlock);
+        }
+        throw err;
+      }
+      return blocks;
+    },
+
+    switchLayoutPreset(doc, newPreset) {
+      const VALID_PRESETS = ['long-page', 'matrix', 'hybrid-dashboard', 'compact-list'];
+      if (!VALID_PRESETS.includes(newPreset)) {
+        throw new Error(`Invalid layout preset "${newPreset}". Allowed: ${VALID_PRESETS.join(', ')}`);
+      }
+      // Architectural Invariant: blocks and createdFromTemplate are 100% preserved
+      doc.layoutPreset = newPreset;
+      if (!doc.metadata) doc.metadata = {};
+      doc.metadata.updatedAt = new Date().toISOString();
+      return doc;
+    },
+
+    computeStats(blocks) {
+      let wordCount = 0;
+      let blockCount = 0;
+
+      function traverse(arr) {
+        if (!Array.isArray(arr)) return;
+        for (const b of arr) {
+          blockCount++;
+          if (b.data) {
+            if (typeof b.data.text === 'string') {
+              wordCount += b.data.text.trim().split(/\s+/).filter(Boolean).length;
+            }
+            if (b.data.rows && Array.isArray(b.data.rows)) {
+              for (const r of b.data.rows) {
+                if (r.cells) {
+                  for (const k in r.cells) {
+                    if (typeof r.cells[k]?.text === 'string') {
+                      wordCount += r.cells[k].text.trim().split(/\s+/).filter(Boolean).length;
+                    }
+                  }
+                }
+              }
+            }
+          }
+          if (b.children && Array.isArray(b.children)) {
+            traverse(b.children);
+          }
+        }
+      }
+      traverse(blocks);
+      return { wordCount, blockCount };
+    },
+
+    createDefaultTemplateBlocks(templateType, title) {
+      const blocks = [];
+      if (templateType === 'structured-long-page') {
+        const h1 = this.createBlock('heading', { level: 1, text: title, source: 'document-header' });
+        const sec1 = this.createBlock('heading', { level: 2, text: 'Executive Overview', badge: 'Overview' }, [
+          this.createBlock('paragraph', { text: 'System overview and core architectural intent for this sovereign document.' })
+        ]);
+        const sec2 = this.createBlock('heading', { level: 2, text: 'Detailed Analysis & Citations', badge: 'Analysis' }, [
+          this.createBlock('paragraph', { text: 'In-depth notes, citations, and conversation-to-sections extraction.' })
+        ]);
+        const callout = this.createBlock('callout', { variant: 'info', text: 'Document initialized from Structured Long-Page template with automated heading bars.' });
+        blocks.push(h1, sec1, sec2, callout);
+      } else if (templateType === 'matrix-toggle-table') {
+        const h1 = this.createBlock('heading', { level: 1, text: title });
+        const matrix = this.createBlock('matrix', {
+          title: 'Comparison & Audit Matrix',
+          columns: [
+            { id: 'col_item', label: 'Feature / Component', width: 220 },
+            { id: 'col_status', label: 'Status', width: 120 },
+            { id: 'col_notes', label: 'Verification & Details', width: 320 }
+          ],
+          rows: [
+            {
+              id: 'row_1',
+              label: 'Unified Block Tree',
+              cells: {
+                col_item: { text: 'Single Canonical Block Tree' },
+                col_status: { text: 'Verified', badge: 'success' },
+                col_notes: { text: 'Single block tree supporting all templates and lossless presets.' }
+              }
+            },
+            {
+              id: 'row_2',
+              label: 'Matrix Grid',
+              cells: {
+                col_item: { text: 'Toggle Matrix Grid' },
+                col_status: { text: 'Active', badge: 'info' },
+                col_notes: { text: 'Collapsible rows, columns, and independent axis states.' }
+              }
+            }
+          ]
+        });
+        const p = this.createBlock('paragraph', { text: 'Matrix comparison table with toggleable headers and cell data.' });
+        blocks.push(h1, matrix, p);
+      } else {
+        // blank-mixed
+        const h1 = this.createBlock('heading', { level: 1, text: title });
+        const p = this.createBlock('paragraph', { text: 'Start writing or press + to insert matrix, tabs, headings, or code blocks.' });
+        blocks.push(h1, p);
+      }
+      return blocks;
+    },
+
+    // ------------------------------------------------------------------------
+    // Markdown Parsing & Deterministic Heading Classification (Milestone 1B.3)
+    // ------------------------------------------------------------------------
+    parseLeadingQueryTaskTitle(rawText) {
+      if (!rawText || typeof rawText !== 'string') return 'Untitled Note';
+      // Mask out fenced code blocks
+      const clean = rawText.replace(/```[\s\S]*?```/g, '');
+      const lines = clean.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length === 0) return 'Untitled Note';
+
+      // 1. Look for explicit QUERY / TASK leading pattern
+      for (const line of lines.slice(0, 10)) {
+        const m = line.match(/^(?:#+\s*)?(?:QUERY|TASK)\s*[:—–-]\s*(.+)$/i);
+        if (m && m[1]) return m[1].replace(/^\*+|\*+$/g, '').trim();
+        const boldM1 = line.match(/^\*\*(?:QUERY|TASK)[:—–-]?\*\*\s*[:—–-]?\s*(.+)$/i);
+        if (boldM1 && boldM1[1]) return boldM1[1].replace(/^\*+|\*+$/g, '').trim();
+        const boldM2 = line.match(/^\*\*(?:QUERY|TASK)\s*[:—–-]\s*([^*]+)\*\*/i);
+        if (boldM2 && boldM2[1]) return boldM2[1].replace(/^\*+|\*+$/g, '').trim();
+      }
+
+      // 2. Look for first markdown heading (# or ##)
+      for (const line of lines.slice(0, 10)) {
+        const m = line.match(/^#{1,2}\s+(.+)$/);
+        if (m && m[1]) return m[1].replace(/^\*+|\*+$/g, '').trim();
+      }
+
+      // 3. Fallback: first non-empty line (truncated to 80 chars)
+      const first = lines[0].replace(/^[#*_\-\s]+/, '').replace(/[*_#]+$/, '').trim();
+      return first.length > 80 ? first.slice(0, 77) + '...' : (first || 'Untitled Note');
+    },
+
+    parseDeterministicHeadings(text) {
+      if (!text || typeof text !== 'string') return [];
+      const lines = text.split(/\r?\n/);
+      const sections = [];
+      let currentSection = null;
+      let inCodeFence = false;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const trimmed = line.trim();
+
+        // Toggle code fence
+        if (trimmed.startsWith('```')) {
+          inCodeFence = !inCodeFence;
+          if (currentSection) currentSection.contentLines.push(line);
+          continue;
+        }
+
+        if (inCodeFence) {
+          if (currentSection) currentSection.contentLines.push(line);
+          continue;
+        }
+
+        // Check if this line is a deterministic heading
+        let match = null;
+        let level = 2;
+        let confidence = 'high';
+
+        // High confidence: # to #### or explicit QUERY / TASK
+        const hashMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+        const explicitTask = trimmed.match(/^(?:#+\s*)?(?:QUERY|TASK)\s*[:—–-]\s*(.+)$/i);
+        if (hashMatch) {
+          level = hashMatch[1].length;
+          match = hashMatch[2].trim();
+          confidence = 'high';
+        } else if (explicitTask) {
+          level = 1;
+          match = explicitTask[1].trim();
+          confidence = 'high';
+        } else {
+          // Medium confidence: Numbered sections (1. Intro, 1.1 Spec) or **Bold Title**
+          const numMatch = trimmed.match(/^(\d+(?:\.\d+)*)\.?\s+([A-Z].+)$/);
+          const boldMatch = trimmed.match(/^\*\*(?:Section\s*\d*[:—–-]?\s*)?([^*]+)\*\*\s*$/);
+          if (numMatch) {
+            const dots = (numMatch[1].match(/\./g) || []).length;
+            level = Math.min(4, 2 + dots);
+            match = numMatch[1] + '. ' + numMatch[2].trim();
+            confidence = 'medium';
+          } else if (boldMatch && boldMatch[1].trim().length >= 3 && boldMatch[1].trim().length <= 80) {
+            level = 3;
+            match = boldMatch[1].trim();
+            confidence = 'medium';
+          } else {
+            // Low confidence: UPPERCASE structural label
+            const upperMatch = trimmed.match(/^[A-Z0-9\s_\-—:]{4,60}$/);
+            if (upperMatch && !trimmed.startsWith('---') && !trimmed.startsWith('===') && trimmed.split(/\s+/).length <= 6) {
+              level = 3;
+              match = trimmed;
+              confidence = 'low';
+            }
+          }
+        }
+
+        if (match) {
+          // Clean title
+          let title = match.replace(/^\*+|\*+$/g, '').trim();
+          
+          // Heuristic section type inference
+          let sectionType = 'Notes';
+          const lowerTitle = title.toLowerCase();
+          if (/overview|summary|executive/.test(lowerTitle)) sectionType = 'Executive Summary';
+          else if (/spec|requirement|decision|contract/.test(lowerTitle)) sectionType = 'Specification';
+          else if (/arch|design|data\s*flow|blueprint/.test(lowerTitle)) sectionType = 'Architecture';
+          else if (/impl|code|build|engine|component/.test(lowerTitle)) sectionType = 'Implementation';
+          else if (/test|verify|verification|suite|check/.test(lowerTitle)) sectionType = 'Testing';
+          else if (/audit|gap|risk|security|finding/.test(lowerTitle)) sectionType = 'Audit';
+          else if (/ref|citation|glossary|link/.test(lowerTitle)) sectionType = 'Reference';
+
+          // Source inference
+          let sourceApp = 'ChatGPT';
+          if (/gemini/i.test(title)) sourceApp = 'Gemini Web';
+          else if (/claude/i.test(title)) sourceApp = 'Claude';
+          else if (/antigravity|agy/i.test(title)) sourceApp = 'Antigravity IDE';
+          else if (/terminal|bash|powershell/i.test(title)) sourceApp = 'Terminal';
+
+          if (currentSection) {
+            currentSection.previewText = this.generateSectionPreview(currentSection.contentLines);
+            sections.push(currentSection);
+          }
+
+          currentSection = {
+            id: 'sec_' + (typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : (Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7))),
+            title,
+            level,
+            confidence,
+            sectionType,
+            sourceApp,
+            contentLines: [],
+            previewText: '',
+            isExpanded: true
+          };
+        } else {
+          if (currentSection) {
+            currentSection.contentLines.push(line);
+          } else if (trimmed) {
+            // Leading content before first heading: create initial overview section
+            currentSection = {
+              id: 'sec_' + (typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : (Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7))),
+              title: 'Overview',
+              level: 2,
+              confidence: 'high',
+              sectionType: 'Executive Summary',
+              sourceApp: 'ChatGPT',
+              contentLines: [line],
+              previewText: '',
+              isExpanded: true
+            };
+          }
+        }
+      }
+
+      if (currentSection) {
+        currentSection.previewText = this.generateSectionPreview(currentSection.contentLines);
+        sections.push(currentSection);
+      }
+
+      return sections;
+    },
+
+    generateSectionPreview(lines) {
+      if (!Array.isArray(lines)) return '';
+      const nonEmp = lines.map(l => l.trim()).filter(Boolean);
+      if (nonEmp.length === 0) return '(Empty section)';
+      if (nonEmp.length <= 6) return nonEmp.join('\n');
+      const top3 = nonEmp.slice(0, 3);
+      const bot3 = nonEmp.slice(-3);
+      return top3.join('\n') + '\n... [' + (nonEmp.length - 6) + ' lines hidden] ...\n' + bot3.join('\n');
+    },
+
+    markdownToStructuredBlocks(rawText, defaultTitle = 'Untitled Note') {
+      const title = this.parseLeadingQueryTaskTitle(rawText) || defaultTitle;
+      const sections = this.parseDeterministicHeadings(rawText);
+      const blocks = [];
+
+      // Document Title Heading
+      blocks.push(this.createBlock('heading', {
+        level: 1,
+        text: title,
+        source: 'document-header'
+      }));
+
+      for (const sec of sections) {
+        const childBlocks = [];
+        let curPara = [];
+        let inCode = false;
+        let codeLang = '';
+        let codeLines = [];
+
+        for (const l of sec.contentLines) {
+          const tr = l.trim();
+          if (tr.startsWith('```')) {
+            if (inCode) {
+              childBlocks.push(this.createBlock('code', { language: codeLang || 'text', code: codeLines.join('\n') }));
+              codeLines = [];
+              codeLang = '';
+              inCode = false;
+            } else {
+              if (curPara.length > 0) {
+                childBlocks.push(this.createBlock('paragraph', { text: curPara.join('\n') }));
+                curPara = [];
+              }
+              inCode = true;
+              codeLang = tr.slice(3).trim();
+            }
+            continue;
+          }
+          if (inCode) {
+            codeLines.push(l);
+          } else {
+            if (tr === '') {
+              if (curPara.length > 0) {
+                childBlocks.push(this.createBlock('paragraph', { text: curPara.join('\n') }));
+                curPara = [];
+              }
+            } else {
+              curPara.push(l);
+            }
+          }
+        }
+        if (inCode && codeLines.length > 0) {
+          childBlocks.push(this.createBlock('code', { language: codeLang || 'text', code: codeLines.join('\n') }));
+        }
+        if (curPara.length > 0) {
+          childBlocks.push(this.createBlock('paragraph', { text: curPara.join('\n') }));
+        }
+        if (childBlocks.length === 0) {
+          childBlocks.push(this.createBlock('paragraph', { text: '' }));
+        }
+
+        const hBlock = this.createBlock('heading', {
+          level: sec.level || 2,
+          text: sec.title,
+          confidence: sec.confidence,
+          sectionType: sec.sectionType,
+          sourceApp: sec.sourceApp,
+          isExpanded: true
+        }, childBlocks);
+        blocks.push(hBlock);
+      }
+
+      if (blocks.length === 1) {
+        blocks.push(this.createBlock('heading', {
+          level: 2,
+          text: 'Overview',
+          confidence: 'high',
+          sectionType: 'Executive Summary',
+          sourceApp: 'Manual Entry',
+          isExpanded: true
+        }, [
+          this.createBlock('paragraph', { text: '' })
+        ]));
+      }
+
+      return { title, blocks };
+    },
+
+    structuredBlocksToMarkdown(blocks) {
+      if (!Array.isArray(blocks)) return '';
+      const out = [];
+      for (const b of blocks) {
+        if (b.type === 'heading') {
+          const prefix = '#'.repeat(Math.max(1, Math.min(6, b.data?.level || 2)));
+          out.push(`${prefix} ${b.data?.text || 'Untitled Section'}\n`);
+          if (b.children && Array.isArray(b.children)) {
+            out.push(this.structuredBlocksToMarkdown(b.children));
+          }
+        } else if (b.type === 'paragraph') {
+          out.push((b.data?.text || '') + '\n');
+        } else if (b.type === 'code') {
+          out.push(`\`\`\`${b.data?.language || ''}\n${b.data?.code || ''}\n\`\`\`\n`);
+        } else if (b.type === 'callout') {
+          out.push(`> [!${(b.data?.variant || 'info').toUpperCase()}]\n> ${b.data?.text || ''}\n`);
+        } else if (b.type === 'table' || b.type === 'simple-table') {
+          out.push(`[Table: ${b.data?.columns?.length || 0} cols]\n`);
+        } else if (b.type === 'matrix') {
+          out.push(`[Matrix: ${b.data?.title || 'Toggle Table'}]\n`);
+        }
+      }
+      return out.join('\n');
+    }
+  };
+
+  // ==========================================================================
+  // DOCUMENT STORAGE & CRUD OPERATIONS (Milestone 1B.1 + 1B.2)
+  // Encrypted persistence in 'documents' store with AAD: { s: 'documents', id, v: 1 }
+  // ==========================================================================
+  async function saveProjectDocument(doc) {
+    if (!currentProjectsCryptoKey) {
+      throw new Error('Projects vault locked');
+    }
+    if (!doc || !doc.id || !doc.projectId) {
+      throw new Error('Invalid project document object');
+    }
+
+    // Validate recursive block tree integrity
+    UnifiedBlockEngine.validateBlockTree(doc.blocks || []);
+
+    // Recalculate stats
+    const stats = UnifiedBlockEngine.computeStats(doc.blocks || []);
+    if (!doc.metadata) doc.metadata = {};
+    doc.metadata.wordCount = stats.wordCount;
+    doc.metadata.blockCount = stats.blockCount;
+    doc.metadata.updatedAt = new Date().toISOString();
+
+    // Encrypt envelope with authenticated additional data
+    const envelope = await encryptRecord(currentProjectsCryptoKey, 'documents', doc.id, doc);
+    envelope.projectId = doc.projectId;
+    envelope.updatedAt = doc.metadata.updatedAt;
+    envelope.status = doc.metadata.status || 'active';
+
+    await dbPut('documents', envelope);
+
+    // Update in-memory cache
+    const idx = currentProjectDocuments.findIndex(d => d.id === doc.id);
+    if (idx >= 0) {
+      currentProjectDocuments[idx] = doc;
+    } else {
+      currentProjectDocuments.unshift(doc);
+    }
+    return doc;
+  }
+
+  async function loadProjectDocuments(projectId) {
+    if (!currentProjectsCryptoKey) {
+      throw new Error('Projects vault locked');
+    }
+    const allEnvelopes = await dbGetAll('documents');
+    const docs = [];
+
+    for (const env of allEnvelopes) {
+      try {
+        const decrypted = await decryptRecord(currentProjectsCryptoKey, 'documents', env);
+        if (decrypted && decrypted.projectId === projectId) {
+          UnifiedBlockEngine.validateBlockTree(decrypted.blocks || []);
+          docs.push(decrypted);
+        }
+      } catch (err) {
+        console.warn(`[OmProjects] Failed to decrypt document envelope ${env.id}:`, err);
+      }
+    }
+
+    docs.sort((a, b) => new Date(b.metadata?.updatedAt || 0) - new Date(a.metadata?.updatedAt || 0));
+    currentProjectDocuments = docs;
+    return docs;
+  }
+
+  async function createProjectDocument(projectId, title, templateType = 'structured-long-page') {
+    if (!currentProjectsCryptoKey) {
+      throw new Error('Projects vault locked');
+    }
+    const docId = 'doc_' + (typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : (Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9)));
+    const now = new Date().toISOString();
+    const blocks = UnifiedBlockEngine.createDefaultTemplateBlocks(templateType, title);
+    const stats = UnifiedBlockEngine.computeStats(blocks);
+
+    const doc = {
+      id: docId,
+      projectId,
+      title: (title || '').trim() || 'Untitled Note',
+      createdFromTemplate: templateType,
+      layoutPreset: templateType === 'matrix-toggle-table' ? 'matrix' : 'long-page',
+      blocks,
+      viewState: {
+        collapsedBlockIds: [],
+        matrixAxisState: {},
+        activeTabMap: {}
+      },
+      sourceRefs: [],
+      metadata: {
+        wordCount: stats.wordCount,
+        blockCount: stats.blockCount,
+        tags: [],
+        category: 'General',
+        status: 'active',
+        createdAt: now,
+        updatedAt: now,
+        pinned: false
+      }
+    };
+
+    await saveProjectDocument(doc);
+    return doc;
+  }
+
+  async function renameProjectDocument(docId, newTitle) {
+    let doc = currentProjectDocuments.find(d => d.id === docId);
+    if (!doc) {
+      const envelope = await dbGet('documents', docId);
+      if (!envelope) throw new Error(`Document ${docId} not found`);
+      doc = await decryptRecord(currentProjectsCryptoKey, 'documents', envelope);
+    }
+    doc.title = (newTitle || '').trim() || 'Untitled Note';
+    if (doc.blocks && doc.blocks.length > 0 && doc.blocks[0].type === 'heading' && doc.blocks[0].data?.level === 1) {
+      doc.blocks[0].data.text = doc.title;
+    }
+    await saveProjectDocument(doc);
+    return doc;
+  }
+
+  async function deleteProjectDocument(docId) {
+    let doc = currentProjectDocuments.find(d => d.id === docId);
+    if (!doc) {
+      const envelope = await dbGet('documents', docId);
+      if (envelope) {
+        doc = await decryptRecord(currentProjectsCryptoKey, 'documents', envelope);
+      }
+    }
+    if (!doc) throw new Error(`Document ${docId} not found`);
+
+    doc.metadata.status = 'archived';
+    await saveProjectDocument(doc);
+
+    lastDeletedDoc = doc;
+    showUndoBanner(`Note "${doc.title}" archived.`);
+    return { success: true, docId, doc };
+  }
+
+  async function undoDeleteProjectDocument() {
+    if (!lastDeletedDoc) return;
+    const docToRestore = lastDeletedDoc;
+    docToRestore.metadata.status = 'active';
+    await saveProjectDocument(docToRestore);
+    lastDeletedDoc = null;
+    hideUndoBanner();
+    say(`Restored note: ${docToRestore.title}`);
+    if (currentActiveProjectId) {
+      await loadProjectDocuments(currentActiveProjectId);
+      renderDocumentsList();
+    }
+  }
+
+  // ==========================================================================
+  // DOCUMENT HUB UI LOGIC (Milestone 1B.1)
+  // Navigation, Template Selector, Doc Cards, Filter, Inspector & Undo Banner
+  // ==========================================================================
+  function showUndoBanner(message) {
+    const banner = document.getElementById('projUndoBanner');
+    const msg = document.getElementById('projUndoMessage');
+    if (!banner || !msg) return;
+    msg.textContent = message;
+    banner.style.display = 'flex';
+    if (undoBannerTimer) clearTimeout(undoBannerTimer);
+    undoBannerTimer = setTimeout(() => {
+      hideUndoBanner();
+    }, 8000);
+  }
+
+  function hideUndoBanner() {
+    const banner = document.getElementById('projUndoBanner');
+    if (banner) banner.style.display = 'none';
+    if (undoBannerTimer) {
+      clearTimeout(undoBannerTimer);
+      undoBannerTimer = null;
+    }
+  }
+
+  async function openProjectHub(projectId) {
+    const proj = cachedDecryptedProjects.find(p => p.id === projectId);
+    if (!proj) return;
+
+    currentActiveProjectId = projectId;
+    proj.lastOpenedAt = new Date().toISOString();
+    await saveProjectRecord(proj);
+
+    const dirView = document.getElementById('projDirectoryView');
+    const hubView = document.getElementById('projDocumentHubView');
+    const titleEl = document.getElementById('projHubProjectTitle');
+    if (dirView) dirView.style.display = 'none';
+    if (hubView) hubView.style.display = 'block';
+    if (titleEl) titleEl.textContent = proj.title;
+
+    await loadProjectDocuments(projectId);
+    renderDocumentsList();
+  }
+
+  function backToProjectDirectory() {
+    currentActiveProjectId = null;
+    const dirView = document.getElementById('projDirectoryView');
+    const hubView = document.getElementById('projDocumentHubView');
+    if (dirView) dirView.style.display = 'block';
+    if (hubView) hubView.style.display = 'none';
+    applyFilters();
+  }
+
+  function renderDocumentsList() {
+    const list = document.getElementById('projDocumentsList');
+    if (!list) return;
+
+    const searchVal = (document.getElementById('projDocSearchInput')?.value || '').toLowerCase().trim();
+    const templateVal = document.getElementById('projDocTemplateFilter')?.value || 'ALL';
+    const statusVal = document.getElementById('projDocStatusFilter')?.value || 'active';
+
+    const filtered = currentProjectDocuments.filter(d => {
+      if (statusVal !== 'ALL') {
+        const s = d.metadata?.status || 'active';
+        if (s !== statusVal) return false;
+      }
+      if (templateVal !== 'ALL' && d.createdFromTemplate !== templateVal) return false;
+      if (searchVal) {
+        const t = `${d.title || ''} ${(d.metadata?.tags || []).join(' ')}`.toLowerCase();
+        if (!t.includes(searchVal)) return false;
+      }
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      list.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 48px 16px; background: #0a0c10; border: 1px dashed rgba(255,255,255,0.15); border-radius: 12px;">
+          <div style="font-size: 32px; margin-bottom: 8px;">📄</div>
+          <h3 style="font-size: 15px; font-weight: 700; margin: 0 0 6px 0; color: #ffffff;">No Notes Found</h3>
+          <p style="font-size: 12px; color: #94a3b8; max-width: 400px; margin: 0 auto 16px auto;">${searchVal || templateVal !== 'ALL' || statusVal !== 'active' ? 'No notes match the active filters.' : 'Create your first note in this sovereign project.'}</p>
+          <button id="projEmptyNewDocBtn" class="proj-btn proj-btn-primary" type="button" style="margin:0 auto;">＋ Create First Note</button>
+        </div>
+      `;
+      document.getElementById('projEmptyNewDocBtn')?.addEventListener('click', openNewDocModal);
+      return;
+    }
+
+    list.innerHTML = filtered.map(d => {
+      const templateIcons = {
+        'structured-long-page': '📄',
+        'matrix-toggle-table': '⊞',
+        'blank-mixed': '✍'
+      };
+      const templateLabels = {
+        'structured-long-page': 'Structured Long-Page',
+        'matrix-toggle-table': 'Matrix / Toggle Table',
+        'blank-mixed': 'Blank / Mixed Canvas'
+      };
+      const icon = templateIcons[d.createdFromTemplate] || '📄';
+      const label = templateLabels[d.createdFromTemplate] || d.createdFromTemplate;
+      const updatedDate = d.metadata?.updatedAt ? formatRelativeDate(d.metadata.updatedAt) : 'just now';
+      const words = d.metadata?.wordCount || 0;
+      const blocks = d.metadata?.blockCount || (d.blocks?.length || 0);
+      const isArchived = d.metadata?.status === 'archived';
+
+      return `
+        <div class="proj-doc-card" data-id="${d.id}" data-ag-id="DocumentHub_DocCard_${d.id}">
+          <div class="proj-doc-header">
+            <h3 class="proj-doc-title">${proEscapeHtml(d.title)}</h3>
+            <span class="proj-badge" style="background:rgba(255,255,255,0.08); color:#f1f5f9; font-size:9px; padding:2px 6px;">
+              ${icon} ${label}
+            </span>
+          </div>
+          <div class="proj-doc-meta">
+            <span>Preset: <strong style="color:#ffffff;">${d.layoutPreset || 'long-page'}</strong></span>
+            <span>•</span>
+            <span>${words} words</span>
+            <span>•</span>
+            <span>${blocks} blocks</span>
+            <span>•</span>
+            <span>${updatedDate}</span>
+            ${isArchived ? '<span class="proj-badge" style="background:rgba(239,68,68,0.2); color:#fca5a5;">Archived</span>' : ''}
+          </div>
+          <div class="proj-doc-actions">
+            <button class="proj-card-btn proj-doc-canvas-btn" data-id="${d.id}" title="Open Structured Long-Page Canvas" style="color:#60a5fa; font-weight:700;">📄 Open Canvas</button>
+            <button class="proj-card-btn proj-doc-open-btn" data-id="${d.id}" title="Open Inspector & Settings">⚙ Settings</button>
+            <button class="proj-card-btn proj-doc-rename-btn" data-id="${d.id}" title="Rename Note">✏ Rename</button>
+            <button class="proj-card-btn proj-doc-delete-btn" data-id="${d.id}" title="Archive Note" style="color:#f87171;">✕ Delete</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Attach card event listeners
+    list.querySelectorAll('.proj-doc-card').forEach(card => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('.proj-card-btn')) return;
+        const id = card.getAttribute('data-id');
+        const doc = currentProjectDocuments.find(d => d.id === id);
+        if (doc) openProjectDocumentCanvas(doc);
+      });
+    });
+
+    list.querySelectorAll('.proj-doc-canvas-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-id');
+        const doc = currentProjectDocuments.find(d => d.id === id);
+        if (doc) openProjectDocumentCanvas(doc);
+      });
+    });
+
+    list.querySelectorAll('.proj-doc-open-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-id');
+        const doc = currentProjectDocuments.find(d => d.id === id);
+        if (doc) openDocDetailModal(doc);
+      });
+    });
+
+    list.querySelectorAll('.proj-doc-rename-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-id');
+        const doc = currentProjectDocuments.find(d => d.id === id);
+        if (!doc) return;
+        const newTitle = prompt('Enter new note title:', doc.title);
+        if (newTitle && newTitle.trim()) {
+          await renameProjectDocument(id, newTitle);
+          renderDocumentsList();
+          say(`Renamed note to "${newTitle.trim()}"`);
+        }
+      });
+    });
+
+    list.querySelectorAll('.proj-doc-delete-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-id');
+        const doc = currentProjectDocuments.find(d => d.id === id);
+        if (!doc) return;
+        if (confirm(`Archive note "${doc.title}"?`)) {
+          await deleteProjectDocument(id);
+          renderDocumentsList();
+        }
+      });
+    });
+  }
+
+  function openNewDocModal() {
+    const overlay = document.getElementById('projNewDocModalOverlay');
+    const titleInput = document.getElementById('projNewDocTitle');
+    const err = document.getElementById('projNewDocModalError');
+    if (!overlay) return;
+    if (err) err.hidden = true;
+    if (titleInput) titleInput.value = '';
+
+    selectedNewDocTemplate = 'structured-long-page';
+    document.querySelectorAll('#projTemplateSelector .proj-template-option').forEach(opt => {
+      if (opt.getAttribute('data-template') === selectedNewDocTemplate) {
+        opt.classList.add('active');
+      } else {
+        opt.classList.remove('active');
+      }
+    });
+
+    overlay.hidden = false;
+    titleInput?.focus();
+  }
+
+  function closeNewDocModal() {
+    const overlay = document.getElementById('projNewDocModalOverlay');
+    if (overlay) overlay.hidden = true;
+  }
+
+  async function handleNewDocSubmit() {
+    const titleInput = document.getElementById('projNewDocTitle');
+    const err = document.getElementById('projNewDocModalError');
+    const submitBtn = document.getElementById('projNewDocSubmitBtn');
+    const title = (titleInput?.value || '').trim();
+
+    if (!title) {
+      if (err) { err.hidden = false; err.textContent = 'Note title is required.'; }
+      titleInput?.focus();
+      return;
+    }
+    if (!currentActiveProjectId) {
+      if (err) { err.hidden = false; err.textContent = 'No active project selected.'; }
+      return;
+    }
+
+    try {
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Creating…'; }
+      const newDoc = await createProjectDocument(currentActiveProjectId, title, selectedNewDocTemplate);
+      closeNewDocModal();
+      renderDocumentsList();
+      say(`Created note: ${newDoc.title}`);
+      openProjectDocumentCanvas(newDoc);
+    } catch (e) {
+      if (err) { err.hidden = false; err.textContent = 'Failed to create note: ' + e.message; }
+    } finally {
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Create Note'; }
+    }
+  }
+
+  function openDocDetailModal(doc) {
+    const overlay = document.getElementById('projDocDetailModalOverlay');
+    const err = document.getElementById('projDocDetailModalError');
+    if (!overlay) return;
+    if (err) err.hidden = true;
+
+    document.getElementById('projDocDetailId').value = doc.id;
+    document.getElementById('projDocDetailTitle').value = doc.title;
+    document.getElementById('projDocDetailLayoutPreset').value = doc.layoutPreset || 'long-page';
+    document.getElementById('projDocDetailTemplateOrigin').textContent = doc.createdFromTemplate || 'Unknown';
+    document.getElementById('projDocDetailWordCount').textContent = doc.metadata?.wordCount || 0;
+    document.getElementById('projDocDetailBlockCount').textContent = doc.metadata?.blockCount || (doc.blocks?.length || 0);
+    document.getElementById('projDocDetailCreatedAt').textContent = doc.metadata?.createdAt ? new Date(doc.metadata.createdAt).toLocaleString() : '-';
+    document.getElementById('projDocDetailUpdatedAt').textContent = doc.metadata?.updatedAt ? new Date(doc.metadata.updatedAt).toLocaleString() : '-';
+
+    overlay.hidden = false;
+  }
+
+  function closeDocDetailModal() {
+    const overlay = document.getElementById('projDocDetailModalOverlay');
+    if (overlay) overlay.hidden = true;
+  }
+
+  async function handleDocDetailSave() {
+    const docId = document.getElementById('projDocDetailId')?.value;
+    const newTitle = document.getElementById('projDocDetailTitle')?.value;
+    const newPreset = document.getElementById('projDocDetailLayoutPreset')?.value;
+    const err = document.getElementById('projDocDetailModalError');
+    const saveBtn = document.getElementById('projDocDetailSaveBtn');
+
+    if (!docId) return;
+    let doc = currentProjectDocuments.find(d => d.id === docId);
+    if (!doc) return;
+
+    try {
+      if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
+      doc.title = (newTitle || '').trim() || 'Untitled Note';
+      UnifiedBlockEngine.switchLayoutPreset(doc, newPreset);
+      await saveProjectDocument(doc);
+      closeDocDetailModal();
+      renderDocumentsList();
+      say(`Updated note settings: ${doc.title}`);
+    } catch (e) {
+      if (err) { err.hidden = false; err.textContent = 'Save failed: ' + e.message; }
+    } finally {
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save Changes'; }
+    }
+  }
+
+  // ==========================================================================
+  // STRUCTURED LONG-PAGE CANVAS CONTROLLER (Milestone 1B.3)
+  // Continuous vertical scroll layout, deterministic heading bars,
+  // 3-line top + 3-line bottom hover previews, 2-stage touch, and sticky dock.
+  // ==========================================================================
+  let currentActiveDocument = null;
+
+  function openProjectDocumentCanvas(doc) {
+    if (!doc) return;
+    currentActiveDocument = doc;
+
+    const dirView = document.getElementById('projDirectoryView');
+    const hubView = document.getElementById('projDocumentHubView');
+    const canvasView = document.getElementById('projLongPageCanvasView');
+
+    if (dirView) dirView.style.display = 'none';
+    if (hubView) hubView.style.display = 'none';
+    if (canvasView) canvasView.style.display = 'block';
+
+    // Populate header details
+    const titleInput = document.getElementById('projCanvasTitleInput');
+    const typeIcon = document.getElementById('projCanvasTypeIcon');
+    const subtitle = document.getElementById('projCanvasSubtitle');
+    const statusBadge = document.getElementById('projCanvasStatusBadge');
+    const wordBadge = document.getElementById('projCanvasWordCountBadge');
+    const blockBadge = document.getElementById('projCanvasBlockCountBadge');
+
+    if (titleInput) titleInput.value = doc.title || 'Untitled Note';
+    if (typeIcon) {
+      typeIcon.textContent = doc.createdFromTemplate === 'matrix-toggle-table' ? '⊞' : (doc.createdFromTemplate === 'blank-mixed' ? '✍' : '📄');
+    }
+    if (subtitle) {
+      subtitle.textContent = `Preset: ${doc.layoutPreset || 'long-page'} · Created from ${doc.createdFromTemplate || 'Structured Long-Page'}`;
+    }
+    if (statusBadge) {
+      statusBadge.textContent = (doc.metadata?.status || 'active').toUpperCase();
+    }
+    if (wordBadge) {
+      wordBadge.textContent = `${doc.metadata?.wordCount || 0} words`;
+    }
+    if (blockBadge) {
+      blockBadge.textContent = `${doc.metadata?.blockCount || (doc.blocks?.length || 0)} blocks`;
+    }
+
+    renderLongPageCanvas();
+    updateCanvasStickyDock();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function backToDocumentHub() {
+    if (currentActiveDocument) {
+      saveCurrentCanvasDocument().catch(console.warn);
+    }
+    currentActiveDocument = null;
+    const canvasView = document.getElementById('projLongPageCanvasView');
+    const hubView = document.getElementById('projDocumentHubView');
+    if (canvasView) canvasView.style.display = 'none';
+    if (hubView) hubView.style.display = 'block';
+    renderDocumentsList();
+  }
+
+  async function saveCurrentCanvasDocument() {
+    if (!currentActiveDocument) return;
+    const titleInput = document.getElementById('projCanvasTitleInput');
+    if (titleInput && titleInput.value.trim()) {
+      currentActiveDocument.title = titleInput.value.trim();
+    }
+    const stats = UnifiedBlockEngine.computeStats(currentActiveDocument.blocks || []);
+    if (!currentActiveDocument.metadata) currentActiveDocument.metadata = {};
+    currentActiveDocument.metadata.wordCount = stats.wordCount;
+    currentActiveDocument.metadata.blockCount = stats.blockCount;
+    currentActiveDocument.metadata.updatedAt = new Date().toISOString();
+
+    await saveProjectDocument(currentActiveDocument);
+    const wordBadge = document.getElementById('projCanvasWordCountBadge');
+    const blockBadge = document.getElementById('projCanvasBlockCountBadge');
+    if (wordBadge) wordBadge.textContent = `${stats.wordCount} words`;
+    if (blockBadge) blockBadge.textContent = `${stats.blockCount} blocks`;
+    say(`Saved note: ${currentActiveDocument.title}`);
+  }
+
+  function renderLongPageCanvas() {
+    const body = document.getElementById('projCanvasBody');
+    if (!body || !currentActiveDocument) return;
+
+    const blocks = currentActiveDocument.blocks || [];
+    body.innerHTML = '';
+
+    blocks.forEach((block) => {
+      if (block.type === 'heading' && block.data?.level !== 1) {
+        // Build Heading Section Card
+        const headingCard = document.createElement('div');
+        headingCard.className = 'proj-heading-card';
+        headingCard.setAttribute('data-block-id', block.id);
+        headingCard.setAttribute('data-ag-id', `LongPageCanvas_HeadingCard_${block.id}`);
+
+        const isExpanded = block.data?.isExpanded !== false;
+        const confidence = block.data?.confidence || 'high';
+        const sectionType = block.data?.sectionType || 'Notes';
+        const sourceApp = block.data?.sourceApp || 'ChatGPT';
+
+        // Extract preview text from child blocks or lines
+        const childTextLines = [];
+        if (block.children && block.children.length > 0) {
+          block.children.forEach(c => {
+            if (c.data?.text) childTextLines.push(c.data.text);
+            if (c.data?.code) childTextLines.push(c.data.code);
+          });
+        }
+        const previewText = UnifiedBlockEngine.generateSectionPreview(childTextLines);
+
+        headingCard.innerHTML = `
+          <div class="proj-heading-bar" data-action="toggle-section" data-block-id="${block.id}">
+            <button class="proj-heading-toggle-btn" type="button" data-action="toggle-btn" data-block-id="${block.id}" aria-expanded="${isExpanded}">
+              ${isExpanded ? '▾' : '▸'}
+            </button>
+            <span class="proj-confidence-pill proj-confidence-${confidence}" title="Parser Confidence: ${confidence}">
+              ${confidence}
+            </span>
+            <input type="text" class="proj-heading-title-input" value="${proEscapeHtml(block.data?.text || 'Untitled Heading')}" data-block-id="${block.id}" aria-label="Heading Title">
+            <select class="proj-classification-select proj-section-type-select" data-block-id="${block.id}" title="Section Type Classification">
+              <option value="Executive Summary" ${sectionType === 'Executive Summary' ? 'selected' : ''}>Executive Summary</option>
+              <option value="Specification" ${sectionType === 'Specification' ? 'selected' : ''}>Specification</option>
+              <option value="Architecture" ${sectionType === 'Architecture' ? 'selected' : ''}>Architecture</option>
+              <option value="Implementation" ${sectionType === 'Implementation' ? 'selected' : ''}>Implementation</option>
+              <option value="Testing" ${sectionType === 'Testing' ? 'selected' : ''}>Testing</option>
+              <option value="Audit" ${sectionType === 'Audit' ? 'selected' : ''}>Audit</option>
+              <option value="Reference" ${sectionType === 'Reference' ? 'selected' : ''}>Reference</option>
+              <option value="Notes" ${sectionType === 'Notes' ? 'selected' : ''}>Notes</option>
+              <option value="Other" ${sectionType === 'Other' ? 'selected' : ''}>Other</option>
+            </select>
+            <select class="proj-classification-select proj-source-app-select" data-block-id="${block.id}" title="Source Application">
+              <option value="ChatGPT" ${sourceApp === 'ChatGPT' ? 'selected' : ''}>ChatGPT</option>
+              <option value="Gemini Web" ${sourceApp === 'Gemini Web' ? 'selected' : ''}>Gemini Web</option>
+              <option value="Claude" ${sourceApp === 'Claude' ? 'selected' : ''}>Claude</option>
+              <option value="Antigravity IDE" ${sourceApp === 'Antigravity IDE' ? 'selected' : ''}>Antigravity IDE</option>
+              <option value="Terminal" ${sourceApp === 'Terminal' ? 'selected' : ''}>Terminal</option>
+              <option value="Manual Entry" ${sourceApp === 'Manual Entry' ? 'selected' : ''}>Manual Entry</option>
+              <option value="Other" ${sourceApp === 'Other' ? 'selected' : ''}>Other</option>
+            </select>
+            <div class="proj-heading-actions">
+              <button class="proj-card-btn proj-sec-add-blk-btn" data-block-id="${block.id}" title="Add paragraph block">＋</button>
+              <button class="proj-card-btn proj-sec-del-btn" data-block-id="${block.id}" title="Delete section" style="color:#f87171;">✕</button>
+            </div>
+          </div>
+          ${!isExpanded ? `
+            <div class="proj-heading-preview-box" data-action="preview-click" data-block-id="${block.id}" title="Click or tap to expand full section">
+              ${proEscapeHtml(previewText)}
+            </div>
+          ` : ''}
+          <div class="proj-section-children" data-block-id="${block.id}" style="${isExpanded ? '' : 'display:none;'}">
+          </div>
+        `;
+
+        const childrenContainer = headingCard.querySelector('.proj-section-children');
+        if (block.children && block.children.length > 0) {
+          block.children.forEach(child => {
+            renderChildBlockElement(childrenContainer, child, block.id);
+          });
+        }
+
+        body.appendChild(headingCard);
+      } else if (block.type !== 'heading' || block.data?.level !== 1) {
+        // Direct root block (callout, paragraph, table, matrix)
+        const rootItem = document.createElement('div');
+        rootItem.className = 'proj-block-item';
+        rootItem.setAttribute('data-block-id', block.id);
+        renderChildBlockElement(rootItem, block, null);
+        body.appendChild(rootItem);
+      }
+    });
+
+    attachCanvasEventListeners();
+  }
+
+  function renderChildBlockElement(container, childBlock, parentHeadingId) {
+    const itemEl = document.createElement('div');
+    itemEl.className = 'proj-block-item';
+    itemEl.setAttribute('data-block-id', childBlock.id);
+
+    if (childBlock.type === 'paragraph') {
+      itemEl.innerHTML = `
+        <textarea class="proj-block-textarea" data-block-id="${childBlock.id}" placeholder="Type notes or markdown…">${proEscapeHtml(childBlock.data?.text || '')}</textarea>
+      `;
+    } else if (childBlock.type === 'code') {
+      itemEl.innerHTML = `
+        <div style="font-size:10px; color:#38bdf8; margin-bottom:4px; font-weight:700;">CODE BLOCK (${proEscapeHtml(childBlock.data?.language || 'text')}):</div>
+        <textarea class="proj-block-code-editor" data-block-id="${childBlock.id}">${proEscapeHtml(childBlock.data?.code || '')}</textarea>
+      `;
+    } else if (childBlock.type === 'callout') {
+      itemEl.innerHTML = `
+        <div class="proj-block-callout">
+          <strong>${proEscapeHtml((childBlock.data?.variant || 'info').toUpperCase())}:</strong> ${proEscapeHtml(childBlock.data?.text || '')}
+        </div>
+      `;
+    } else if (childBlock.type === 'matrix') {
+      itemEl.innerHTML = `
+        <div style="border:1px solid rgba(59,130,246,0.3); padding:10px; border-radius:8px; background:rgba(59,130,246,0.04);">
+          <div style="font-size:12px; font-weight:700; color:#60a5fa; margin-bottom:6px;">⊞ Embedded Matrix: ${proEscapeHtml(childBlock.data?.title || 'Toggle Table')}</div>
+        </div>
+      `;
+    } else if (childBlock.type === 'tabs' || childBlock.type === 'tabs-container') {
+      itemEl.innerHTML = `
+        <div style="border:1px solid rgba(168,85,247,0.3); padding:10px; border-radius:8px; background:rgba(168,85,247,0.04);">
+          <div style="font-size:12px; font-weight:700; color:#c084fc; margin-bottom:6px;">📑 Universal Tabs (${childBlock.data?.tabs?.length || 0} tabs)</div>
+        </div>
+      `;
+    } else {
+      itemEl.innerHTML = `
+        <textarea class="proj-block-textarea" data-block-id="${childBlock.id}">${proEscapeHtml(childBlock.data?.text || '')}</textarea>
+      `;
+    }
+
+    container.appendChild(itemEl);
+  }
+
+  function attachCanvasEventListeners() {
+    const body = document.getElementById('projCanvasBody');
+    if (!body || !currentActiveDocument) return;
+
+    // Toggle expand/collapse
+    body.querySelectorAll('[data-action="toggle-section"]').forEach(bar => {
+      bar.addEventListener('click', (e) => {
+        if (e.target.closest('input') || e.target.closest('select') || e.target.closest('.proj-card-btn')) {
+          return;
+        }
+        const blkId = bar.getAttribute('data-block-id');
+        const blk = currentActiveDocument.blocks.find(b => b.id === blkId);
+        if (blk) {
+          blk.data.isExpanded = !(blk.data.isExpanded !== false);
+          renderLongPageCanvas();
+          updateCanvasStickyDock();
+        }
+      });
+    });
+
+    body.querySelectorAll('[data-action="toggle-btn"]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const blkId = btn.getAttribute('data-block-id');
+        const blk = currentActiveDocument.blocks.find(b => b.id === blkId);
+        if (blk) {
+          blk.data.isExpanded = !(blk.data.isExpanded !== false);
+          renderLongPageCanvas();
+          updateCanvasStickyDock();
+        }
+      });
+    });
+
+    // Preview click (tap to expand)
+    body.querySelectorAll('[data-action="preview-click"]').forEach(previewBox => {
+      previewBox.addEventListener('click', () => {
+        const blkId = previewBox.getAttribute('data-block-id');
+        const blk = currentActiveDocument.blocks.find(b => b.id === blkId);
+        if (blk) {
+          blk.data.isExpanded = true;
+          renderLongPageCanvas();
+          updateCanvasStickyDock();
+        }
+      });
+    });
+
+    // Heading title input
+    body.querySelectorAll('.proj-heading-title-input').forEach(input => {
+      input.addEventListener('input', () => {
+        const blkId = input.getAttribute('data-block-id');
+        const blk = currentActiveDocument.blocks.find(b => b.id === blkId);
+        if (blk) blk.data.text = input.value;
+        updateCanvasStickyDock();
+      });
+    });
+
+    // Section Type select
+    body.querySelectorAll('.proj-section-type-select').forEach(sel => {
+      sel.addEventListener('change', () => {
+        const blkId = sel.getAttribute('data-block-id');
+        const blk = currentActiveDocument.blocks.find(b => b.id === blkId);
+        if (blk) blk.data.sectionType = sel.value;
+      });
+    });
+
+    // Source App select
+    body.querySelectorAll('.proj-source-app-select').forEach(sel => {
+      sel.addEventListener('change', () => {
+        const blkId = sel.getAttribute('data-block-id');
+        const blk = currentActiveDocument.blocks.find(b => b.id === blkId);
+        if (blk) blk.data.sourceApp = sel.value;
+      });
+    });
+
+    // Add block button
+    body.querySelectorAll('.proj-sec-add-blk-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const blkId = btn.getAttribute('data-block-id');
+        const blk = currentActiveDocument.blocks.find(b => b.id === blkId);
+        if (blk) {
+          if (!Array.isArray(blk.children)) blk.children = [];
+          const newP = UnifiedBlockEngine.createBlock('paragraph', { text: '' });
+          blk.children.push(newP);
+          blk.data.isExpanded = true;
+          renderLongPageCanvas();
+        }
+      });
+    });
+
+    // Delete section button
+    body.querySelectorAll('.proj-sec-del-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const blkId = btn.getAttribute('data-block-id');
+        const idx = currentActiveDocument.blocks.findIndex(b => b.id === blkId);
+        if (idx !== -1) {
+          currentActiveDocument.blocks.splice(idx, 1);
+          renderLongPageCanvas();
+          updateCanvasStickyDock();
+        }
+      });
+    });
+
+    // Paragraph / code textareas input
+    body.querySelectorAll('.proj-block-textarea').forEach(ta => {
+      ta.addEventListener('input', () => {
+        const blkId = ta.getAttribute('data-block-id');
+        const found = UnifiedBlockEngine.findBlock(currentActiveDocument.blocks, blkId);
+        if (found) found.block.data.text = ta.value;
+      });
+    });
+
+    body.querySelectorAll('.proj-block-code-editor').forEach(ce => {
+      ce.addEventListener('input', () => {
+        const blkId = ce.getAttribute('data-block-id');
+        const found = UnifiedBlockEngine.findBlock(currentActiveDocument.blocks, blkId);
+        if (found) found.block.data.code = ce.value;
+      });
+    });
+  }
+
+  function updateCanvasStickyDock() {
+    const dock = document.getElementById('projStickyDock');
+    if (!dock) return;
+
+    if (!currentActiveDocument) {
+      dock.style.display = 'none';
+      return;
+    }
+
+    const headingBlocks = (currentActiveDocument.blocks || []).filter(b => b.type === 'heading' && b.data?.level !== 1);
+    if (headingBlocks.length === 0) {
+      dock.style.display = 'none';
+      return;
+    }
+    dock.style.display = 'flex';
+
+    // Find active heading based on viewport position
+    const headingEls = document.querySelectorAll('.proj-heading-card');
+    let activeIndex = 0;
+
+    for (let i = 0; i < headingEls.length; i++) {
+      const rect = headingEls[i].getBoundingClientRect();
+      if (rect.top <= 180) {
+        activeIndex = i;
+      }
+    }
+
+    const activeHeading = headingBlocks[activeIndex] || headingBlocks[0];
+    const next1 = headingBlocks[activeIndex + 1];
+    const next2 = headingBlocks[activeIndex + 2];
+
+    const activeText = document.getElementById('projDockActiveText');
+    const upcoming1 = document.getElementById('projDockUpcoming1');
+    const upcomingText1 = document.getElementById('projDockUpcomingText1');
+    const upcoming2 = document.getElementById('projDockUpcoming2');
+    const upcomingText2 = document.getElementById('projDockUpcomingText2');
+
+    if (activeText) activeText.textContent = activeHeading.data?.text || 'Section';
+
+    if (next1 && upcoming1 && upcomingText1) {
+      upcoming1.style.display = 'flex';
+      upcomingText1.textContent = next1.data?.text || 'Upcoming';
+      upcoming1.onclick = () => {
+        const el = document.querySelector(`.proj-heading-card[data-block-id="${next1.id}"]`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    } else if (upcoming1) {
+      upcoming1.style.display = 'none';
+    }
+
+    if (next2 && upcoming2 && upcomingText2) {
+      upcoming2.style.display = 'flex';
+      upcomingText2.textContent = next2.data?.text || 'Upcoming';
+      upcoming2.onclick = () => {
+        const el = document.querySelector(`.proj-heading-card[data-block-id="${next2.id}"]`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    } else if (upcoming2) {
+      upcoming2.style.display = 'none';
+    }
+
+    const activeItem = document.getElementById('projDockActiveItem');
+    if (activeItem) {
+      activeItem.onclick = () => {
+        const el = document.querySelector(`.proj-heading-card[data-block-id="${activeHeading.id}"]`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    }
+  }
+
+  // --- Module Switching ---
+  function switchModule(target) {
+    const notesBtn = document.getElementById('viewNotesModuleBtn');
+    const projBtn = document.getElementById('viewProjectsModuleBtn');
+    const obsBtn = document.getElementById('viewObsidianModuleBtn');
+    const canvasHead = document.querySelector('.canvas-head');
+    const canvas = document.getElementById('canvas');
+    const projRoot = document.getElementById('projectsWorkspaceRoot');
+    const obsRoot = document.getElementById('obsidianWorkspaceRoot');
+
+    if (notesBtn) notesBtn.classList.toggle('active', target === 'notes');
+    if (projBtn) projBtn.classList.toggle('active', target === 'projects');
+    if (obsBtn) obsBtn.classList.toggle('active', target === 'obsidian');
+
+    if (target === 'projects') {
+      if (canvasHead) canvasHead.style.display = 'none';
+      if (canvas) canvas.style.display = 'none';
+      if (obsRoot) obsRoot.style.display = 'none';
+      if (projRoot) projRoot.style.display = 'flex';
+
+      updateQuotaDisplay();
+      if (currentProjectsCryptoKey) {
+        applyFilters();
+      } else {
+        promptProjectsPassphrase();
+      }
+    } else if (target === 'obsidian') {
+      if (canvasHead) canvasHead.style.display = 'none';
+      if (canvas) canvas.style.display = 'none';
+      if (projRoot) projRoot.style.display = 'none';
+      if (obsRoot) obsRoot.style.display = 'flex';
+      window.__OmObsidian?.refreshCapabilityUI?.();
+    } else {
+      if (canvasHead) canvasHead.style.display = '';
+      if (canvas) canvas.style.display = '';
+      if (projRoot) projRoot.style.display = 'none';
+      if (obsRoot) obsRoot.style.display = 'none';
+    }
+  }
+
+  // --- Wire Event Handlers ---
+  function wireEvents() {
+    // Module Tabs
+    document.getElementById('viewNotesModuleBtn')?.addEventListener('click', () => switchModule('notes'));
+    document.getElementById('viewProjectsModuleBtn')?.addEventListener('click', () => switchModule('projects'));
+    document.getElementById('viewObsidianModuleBtn')?.addEventListener('click', () => switchModule('obsidian'));
+
+    // Header actions
+    document.getElementById('projCreateBtn')?.addEventListener('click', () => {
+      if (!currentProjectsCryptoKey) {
+        promptProjectsPassphrase();
+      } else {
+        openCreateModal();
+      }
+    });
+
+    document.getElementById('projLockToggleBtn')?.addEventListener('click', () => {
+      if (currentProjectsCryptoKey) {
+        lockProjectsVault();
+        say('Projects Vault Locked');
+        promptProjectsPassphrase();
+      } else {
+        promptProjectsPassphrase();
+      }
+    });
+
+    // Filters
+    document.getElementById('projSearchInput')?.addEventListener('input', applyFilters);
+    document.getElementById('projCategoryFilter')?.addEventListener('change', applyFilters);
+    document.getElementById('projStatusFilter')?.addEventListener('change', applyFilters);
+
+    // Project Modal
+    document.getElementById('projFormCancelBtn')?.addEventListener('click', closeProjectModal);
+    document.getElementById('projFormSubmitBtn')?.addEventListener('click', handleProjectFormSubmit);
+    document.getElementById('projModalOverlay')?.addEventListener('click', (e) => {
+      if (e.target.id === 'projModalOverlay') closeProjectModal();
+    });
+
+    // Color Swatches
+    document.querySelectorAll('#projColorPickerRow .proj-color-swatch').forEach(s => {
+      s.addEventListener('click', () => {
+        selectedFormColor = s.getAttribute('data-color') || '#3b82f6';
+        updateColorSwatches();
+      });
+    });
+
+    // Passphrase Modals
+    document.getElementById('projSetupCancelBtn')?.addEventListener('click', () => {
+      closePassphraseModal();
+      switchModule('notes');
+    });
+    document.getElementById('projSetupSubmitBtn')?.addEventListener('click', handlePassphraseSetupSubmit);
+    document.getElementById('projSetupPassConfirm')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handlePassphraseSetupSubmit();
+    });
+
+    document.getElementById('projUnlockCancelBtn')?.addEventListener('click', () => {
+      closePassphraseModal();
+      switchModule('notes');
+    });
+    document.getElementById('projUnlockSubmitBtn')?.addEventListener('click', handlePassphraseUnlockSubmit);
+    document.getElementById('projUnlockPass')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handlePassphraseUnlockSubmit();
+    });
+
+    // Document Hub Navigation & Actions (Milestone 1B.1)
+    document.getElementById('projBackToDirBtn')?.addEventListener('click', backToProjectDirectory);
+    document.getElementById('projHubNewDocBtn')?.addEventListener('click', openNewDocModal);
+    document.getElementById('projNewDocBtn')?.addEventListener('click', openNewDocModal);
+
+    // Template selection
+    document.querySelectorAll('#projTemplateSelector .proj-template-option').forEach(opt => {
+      opt.addEventListener('click', () => {
+        document.querySelectorAll('#projTemplateSelector .proj-template-option').forEach(o => o.classList.remove('active'));
+        opt.classList.add('active');
+        selectedNewDocTemplate = opt.getAttribute('data-template') || 'structured-long-page';
+      });
+    });
+
+    // New Document Modal
+    document.getElementById('projNewDocCancelBtn')?.addEventListener('click', closeNewDocModal);
+    document.getElementById('projNewDocSubmitBtn')?.addEventListener('click', handleNewDocSubmit);
+    document.getElementById('projNewDocTitle')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleNewDocSubmit();
+    });
+    document.getElementById('projNewDocModalOverlay')?.addEventListener('click', (e) => {
+      if (e.target.id === 'projNewDocModalOverlay') closeNewDocModal();
+    });
+
+    // Document Inspector Modal
+    document.getElementById('projDocDetailCancelBtn')?.addEventListener('click', closeDocDetailModal);
+    document.getElementById('projDocDetailSaveBtn')?.addEventListener('click', handleDocDetailSave);
+    document.getElementById('projDocDetailDeleteBtn')?.addEventListener('click', async () => {
+      const docId = document.getElementById('projDocDetailId')?.value;
+      if (!docId) return;
+      const doc = currentProjectDocuments.find(d => d.id === docId);
+      if (!doc) return;
+      if (confirm(`Archive note "${doc.title}"?`)) {
+        closeDocDetailModal();
+        await deleteProjectDocument(docId);
+        renderDocumentsList();
+      }
+    });
+    document.getElementById('projDocDetailModalOverlay')?.addEventListener('click', (e) => {
+      if (e.target.id === 'projDocDetailModalOverlay') closeDocDetailModal();
+    });
+
+    // Document Hub Filters
+    document.getElementById('projDocSearchInput')?.addEventListener('input', renderDocumentsList);
+    document.getElementById('projDocTemplateFilter')?.addEventListener('change', renderDocumentsList);
+    document.getElementById('projDocStatusFilter')?.addEventListener('change', renderDocumentsList);
+
+    // Floating Undo Banner
+    document.getElementById('projUndoBtn')?.addEventListener('click', undoDeleteProjectDocument);
+    document.getElementById('projUndoDismissBtn')?.addEventListener('click', hideUndoBanner);
+
+    // Structured Long-Page Canvas Events (Milestone 1B.3)
+    document.getElementById('projCanvasBackToHubBtn')?.addEventListener('click', backToDocumentHub);
+    document.getElementById('projCanvasTitleInput')?.addEventListener('input', (e) => {
+      if (currentActiveDocument) {
+        currentActiveDocument.title = e.target.value;
+        const h1 = currentActiveDocument.blocks.find(b => b.type === 'heading' && b.data?.level === 1);
+        if (h1) h1.data.text = e.target.value;
+      }
+    });
+    document.getElementById('projCanvasAddSectionBtn')?.addEventListener('click', () => {
+      if (!currentActiveDocument) return;
+      const newSec = UnifiedBlockEngine.createBlock('heading', {
+        level: 2,
+        text: 'New Section',
+        confidence: 'high',
+        sectionType: 'Notes',
+        sourceApp: 'Manual Entry',
+        isExpanded: true
+      }, [
+        UnifiedBlockEngine.createBlock('paragraph', { text: '' })
+      ]);
+      currentActiveDocument.blocks.push(newSec);
+      renderLongPageCanvas();
+      updateCanvasStickyDock();
+      const el = document.querySelector(`.proj-heading-card[data-block-id="${newSec.id}"]`);
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    });
+    document.getElementById('projCanvasSaveBtn')?.addEventListener('click', saveCurrentCanvasDocument);
+    document.getElementById('projCanvasInspectBtn')?.addEventListener('click', () => {
+      if (currentActiveDocument) openDocDetailModal(currentActiveDocument);
+    });
+    document.getElementById('projDockScrollTopBtn')?.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    window.addEventListener('scroll', updateCanvasStickyDock, { passive: true });
+
+    // Initial quota check
+    updateQuotaDisplay();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', wireEvents);
+  } else {
+    wireEvents();
+  }
+
+  // Export to window.__OmProjects for verification harness and external tools
+  window.__OmProjects = {
+    DB_NAME: PROJ_DB_NAME,
+    DB_VERSION: PROJ_DB_VERSION,
+    PBKDF2_ITERATIONS: PROJ_PBKDF2_ITERATIONS,
+    openProjectsDB,
+    dbGet,
+    dbPut,
+    dbDelete,
+    dbGetAll,
+    deriveProjectsKey,
+    encryptRecord,
+    decryptRecord,
+    setupProjectsPassphrase,
+    unlockProjectsVault,
+    lockProjectsVault,
+    isProjectsVaultInitialized,
+    loadAndDecryptAllProjects,
+    saveProjectRecord,
+    deleteProjectRecord,
+    switchModule,
+    openCreateModal,
+    // Milestones 1B.1 + 1B.2 Exports
+    blockEngine: UnifiedBlockEngine,
+    loadProjectDocuments,
+    saveProjectDocument,
+    createProjectDocument,
+    renameProjectDocument,
+    deleteProjectDocument,
+    undoDeleteProjectDocument,
+    switchLayoutPreset: (doc, preset) => UnifiedBlockEngine.switchLayoutPreset(doc, preset),
+    openProjectHub,
+    backToProjectDirectory,
+    openNewDocModal,
+    openDocDetailModal,
+    // Milestone 1B.3 Exports
+    openProjectDocumentCanvas,
+    renderLongPageCanvas,
+    backToDocumentHub,
+    saveCurrentCanvasDocument,
+    updateCanvasStickyDock,
+    getCurrentActiveDocument: () => currentActiveDocument,
+    getCurrentDocuments: () => currentProjectDocuments,
+    getActiveProjectId: () => currentActiveProjectId,
+    getState: () => ({
+      isUnlocked: !!currentProjectsCryptoKey,
+      cachedCount: cachedDecryptedProjects.length,
+      cachedProjects: cachedDecryptedProjects,
+      activeProjectId: currentActiveProjectId,
+      documentCount: currentProjectDocuments.length
+    })
+  };
+})();
+
+/* ==========================================================================
+   NOTES STUDIO PRO — OBSIDIAN VAULT ADAPTER & MANAGER (WP-2)
+   Scope: Disposable Test_Obsidian_Vault only. Zero live Pro/Dexie migration.
+   ========================================================================== */
+(function initObsidianVaultModule() {
+  const CANONICAL_SECTION_TYPES = [
+    'summary', 'verification', 'files', 'next_steps', 'architecture',
+    'decision', 'recommendation', 'requirements', 'code', 'risks', 'general'
+  ];
+  const LEGACY_SECTION_TYPES = [
+    'Executive Summary', 'Specification', 'Architecture', 'Implementation',
+    'Testing', 'Audit', 'Reference', 'Notes', 'Other'
+  ];
+  const LEGACY_TO_CANONICAL_MAP = {
+    'Executive Summary': 'summary',
+    'Specification': 'requirements',
+    'Architecture': 'architecture',
+    'Implementation': 'code',
+    'Testing': 'verification',
+    'Audit': 'verification',
+    'Reference': 'files',
+    'Notes': 'general',
+    'Other': 'general'
+  };
+  const UI_STATES = new Set([
+    'Saved to Vault', 'Unsaved draft', 'Permission required',
+    'Conflict detected', 'Read-only', 'Vault disconnected'
+  ]);
+  const DRAFTS_STORAGE_KEY = 'om_os_obsidian_wp2_drafts_v1';
+  const HANDLE_DB_NAME = 'om_os_obsidian_wp2_handles_db';
+  const HANDLE_STORE_NAME = 'handles';
+  const HANDLE_RECORD_KEY = 'test_vault_root';
+
+  function loadPersistedDrafts() {
+    try {
+      const raw = localStorage.getItem(DRAFTS_STORAGE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function savePersistedDrafts(drafts) {
+    try {
+      if (Object.keys(drafts).length === 0) {
+        localStorage.removeItem(DRAFTS_STORAGE_KEY);
+      } else {
+        localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(drafts));
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function openHandleDb() {
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(HANDLE_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(HANDLE_STORE_NAME)) {
+            db.createObjectStore(HANDLE_STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
+  async function persistVaultHandle(handle) {
+    const db = await openHandleDb();
+    if (!db) return false;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(HANDLE_STORE_NAME, 'readwrite');
+        tx.objectStore(HANDLE_STORE_NAME).put(handle, HANDLE_RECORD_KEY);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+        tx.onabort = () => resolve(false);
+      } catch {
+        resolve(false);
+      }
+    });
+  }
+
+  async function loadPersistedVaultHandle() {
+    const db = await openHandleDb();
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(HANDLE_STORE_NAME, 'readonly');
+        const req = tx.objectStore(HANDLE_STORE_NAME).get(HANDLE_RECORD_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
+  let rootHandle = null;
+  let accessMode = 'none'; // 'none' | 'direct-rw' | 'direct-ro' | 'webkit-staged'
+  let uiState = 'Vault disconnected';
+  let handlePersisted = false;
+  let eligibleFiles = []; // { relativePath, name, size, kind, stagedFile? }
+  let activeFile = null;  // { relativePath, meta, unknownLines, body, openedFingerprint, isUnmanaged }
+  let recoverableDrafts = loadPersistedDrafts(); // relativePath -> { body, sectionTypeId, savedAt }
+
+  function detectCapabilities() {
+    const hasDirectoryPicker = typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
+    const hasWebkitDirectory = typeof document !== 'undefined' && 'webkitdirectory' in document.createElement('input');
+    const isSecure = typeof window !== 'undefined' ? Boolean(window.isSecureContext && globalThis.crypto?.subtle) : true;
+    return {
+      hasDirectoryPicker,
+      hasWebkitDirectory,
+      isSecureContext: isSecure,
+      canWriteThrough: hasDirectoryPicker && isSecure
+    };
+  }
+
+  function normalizeVaultRelPath(rawPath) {
+    if (typeof rawPath !== 'string') throw new Error('Invalid path: must be a string.');
+    if (rawPath.includes('\0')) throw new Error('Invalid path: null byte rejected.');
+    const trimmed = rawPath.trim().replace(/\\/g, '/');
+    if (!trimmed) throw new Error('Invalid path: empty path.');
+    if (trimmed.startsWith('/') || /^[a-zA-Z]:/.test(trimmed)) {
+      throw new Error('Path confinement violation: absolute or drive-prefixed path rejected.');
+    }
+    const parts = trimmed.split('/').filter(Boolean);
+    if (parts.length === 0) throw new Error('Invalid path: empty segments.');
+    for (const seg of parts) {
+      if (seg === '.' || seg === '..') {
+        throw new Error('Path confinement violation: traversal segment rejected.');
+      }
+    }
+    const normalized = parts.join('/');
+    if (normalized === '.obsidian' || normalized.startsWith('.obsidian/')) {
+      throw new Error('Protected path violation: .obsidian/ is read-only and excluded.');
+    }
+    return normalized;
+  }
+
+  async function computeTextSha256(text) {
+    const bytes = new TextEncoder().encode(String(text ?? ''));
+    if (globalThis.crypto?.subtle) {
+      const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+      return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+    }
+    // Deterministic fallback hash only if WebCrypto is unavailable in non-secure test harness
+    let h = 2166136261;
+    for (let i = 0; i < bytes.length; i++) {
+      h ^= bytes[i];
+      h = Math.imul(h, 16777619);
+    }
+    return `fnv1a-${(h >>> 0).toString(16).padStart(8, '0')}-${bytes.length}`;
+  }
+
+  function unquoteYaml(val) {
+    const s = String(val ?? '').trim();
+    if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+      return s.slice(1, -1).replace(/\\"/g, '"');
+    }
+    if (s === 'true') return true;
+    if (s === 'false') return false;
+    if (/^-?\d+$/.test(s)) return Number(s);
+    return s;
+  }
+
+  function parseFrontmatter(rawText) {
+    const text = String(rawText ?? '');
+    const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+    if (!match) {
+      return { hasFrontmatter: false, meta: {}, unknownLines: [], body: text };
+    }
+    const yamlBlock = match[1];
+    const body = match[2];
+    const knownKeys = new Set([
+      'id', 'title', 'record_type', 'section_type_id', 'legacy_section_type',
+      'updated_at', 'created_at', 'schema_version', 'tags', 'pinned'
+    ]);
+    const meta = {};
+    const unknownLines = [];
+    const lines = yamlBlock.split(/\r?\n/);
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (!line.trim()) continue;
+      const kv = line.match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/);
+      if (!kv) {
+        unknownLines.push(line);
+        continue;
+      }
+      const key = kv[1];
+      const val = kv[2];
+      if (knownKeys.has(key)) {
+        if (key === 'tags' && !val.trim()) {
+          const tagList = [];
+          while (i + 1 < lines.length && /^\s*-\s+/.test(lines[i + 1])) {
+            i++;
+            tagList.push(String(unquoteYaml(lines[i].replace(/^\s*-\s+/, ''))));
+          }
+          meta.tags = tagList;
+        } else {
+          meta[key] = unquoteYaml(val);
+        }
+      } else {
+        unknownLines.push(line);
+        while (i + 1 < lines.length && /^\s+-\s+/.test(lines[i + 1])) {
+          i++;
+          unknownLines.push(lines[i]);
+        }
+      }
+    }
+    return { hasFrontmatter: true, meta, unknownLines, body };
+  }
+
+  function serializeFrontmatter(meta, body, unknownLines = []) {
+    const out = ['---'];
+    const emit = (k, v) => {
+      if (v === undefined || v === null || v === '') return;
+      if (typeof v === 'boolean' || typeof v === 'number') {
+        out.push(`${k}: ${v}`);
+      } else {
+        out.push(`${k}: "${String(v).replace(/"/g, '\\"')}"`);
+      }
+    };
+    emit('id', meta.id);
+    emit('title', meta.title);
+    emit('record_type', meta.record_type || 'workbench_note');
+    if (meta.section_type_id) emit('section_type_id', meta.section_type_id);
+    if (meta.legacy_section_type) emit('legacy_section_type', meta.legacy_section_type);
+    if (Array.isArray(meta.tags) && meta.tags.length > 0) {
+      out.push('tags:');
+      for (const t of meta.tags) out.push(`  - "${String(t).replace(/"/g, '\\"')}"`);
+    }
+    if (typeof meta.pinned === 'boolean') emit('pinned', meta.pinned);
+    emit('created_at', meta.created_at);
+    emit('updated_at', meta.updated_at);
+    emit('schema_version', meta.schema_version ?? 1);
+    for (const u of unknownLines) out.push(u);
+    out.push('---', '');
+    return out.join('\n') + String(body ?? '');
+  }
+
+  function resolveCanonicalSectionType(sectionTypeId, legacyLabel) {
+    if (sectionTypeId && CANONICAL_SECTION_TYPES.includes(sectionTypeId)) {
+      return sectionTypeId;
+    }
+    if (legacyLabel && LEGACY_TO_CANONICAL_MAP[legacyLabel]) {
+      return LEGACY_TO_CANONICAL_MAP[legacyLabel];
+    }
+    return 'general';
+  }
+
+  async function resolveParentAndName(dirHandle, normalizedPath, createDirs = false) {
+    const parts = normalizedPath.split('/');
+    const fileName = parts.pop();
+    let curr = dirHandle;
+    for (const segment of parts) {
+      curr = await curr.getDirectoryHandle(segment, { create: createDirs });
+    }
+    return { parentHandle: curr, fileName };
+  }
+
+  async function listEligibleFilesDirect(dirHandle, prefix = '') {
+    const results = [];
+    for await (const [name, handle] of dirHandle.entries()) {
+      if (name === '.obsidian' || name === '.git') continue;
+      const rel = prefix ? `${prefix}/${name}` : name;
+      if (handle.kind === 'directory') {
+        const nested = await listEligibleFilesDirect(handle, rel);
+        results.push(...nested);
+      } else if (handle.kind === 'file' && /\.(md|txt|csv)$/i.test(name)) {
+        const file = await handle.getFile();
+        results.push({
+          relativePath: rel,
+          name,
+          size: file.size,
+          kind: name.endsWith('.md') ? 'markdown' : 'text',
+          isUnmanaged: !rel.startsWith('Notes Studio Pro/')
+        });
+      }
+    }
+    return results.sort((a, b) => a.relativePath.localeCompare(b.relativePath));
+  }
+
+  async function readVaultFileDirect(dirHandle, relPath) {
+    const normalized = normalizeVaultRelPath(relPath);
+    const perm = await dirHandle.queryPermission({ mode: 'read' });
+    if (perm !== 'granted') {
+      throw Object.assign(new Error('Permission required to read Vault file.'), { code: 'PERMISSION_REQUIRED' });
+    }
+    const { parentHandle, fileName } = await resolveParentAndName(dirHandle, normalized, false);
+    const fileHandle = await parentHandle.getFileHandle(fileName, { create: false });
+    const file = await fileHandle.getFile();
+    const rawText = await file.text();
+    const fingerprint = await computeTextSha256(rawText);
+    const parsed = parseFrontmatter(rawText);
+    return {
+      relativePath: normalized,
+      rawText,
+      fingerprint,
+      size: file.size,
+      ...parsed
+    };
+  }
+
+  async function writeVaultFileVerified(dirHandle, relPath, nextContent, expectedFingerprint = null) {
+    const normalized = normalizeVaultRelPath(relPath);
+    const perm = await dirHandle.queryPermission({ mode: 'readwrite' });
+    if (perm !== 'granted') {
+      throw Object.assign(new Error('Write permission required.'), { code: 'PERMISSION_REQUIRED' });
+    }
+
+    const { parentHandle, fileName } = await resolveParentAndName(dirHandle, normalized, true);
+    let existingHandle = null;
+    try {
+      existingHandle = await parentHandle.getFileHandle(fileName, { create: false });
+    } catch {
+      existingHandle = null;
+    }
+
+    if (existingHandle && expectedFingerprint) {
+      const currentFile = await existingHandle.getFile();
+      const currentText = await currentFile.text();
+      const currentFingerprint = await computeTextSha256(currentText);
+      if (currentFingerprint !== expectedFingerprint) {
+        throw Object.assign(new Error('External modification detected; overwrite aborted to preserve draft.'), {
+          code: 'CONFLICT_DETECTED',
+          currentFingerprint
+        });
+      }
+    }
+
+    const targetHandle = existingHandle || await parentHandle.getFileHandle(fileName, { create: true });
+    const expectedHash = await computeTextSha256(nextContent);
+    const expectedBytes = new TextEncoder().encode(nextContent).byteLength;
+
+    const writable = await targetHandle.createWritable();
+    try {
+      await writable.write(nextContent);
+      await writable.close();
+    } catch (err) {
+      try { await writable.abort?.(); } catch {}
+      throw Object.assign(new Error(err?.message || 'Interrupted write; draft preserved.'), { code: 'WRITE_FAILED' });
+    }
+
+    // Read-back verification before reporting Saved to Vault
+    const verifyFile = await targetHandle.getFile();
+    const readBackText = await verifyFile.text();
+    const readBackHash = await computeTextSha256(readBackText);
+    if (readBackHash !== expectedHash || verifyFile.size !== expectedBytes) {
+      throw Object.assign(new Error('Read-back verification mismatch after write.'), { code: 'VERIFY_MISMATCH' });
+    }
+
+    return {
+      relativePath: normalized,
+      fingerprint: readBackHash,
+      size: verifyFile.size,
+      state: 'Saved to Vault'
+    };
+  }
+
+  async function writeConflictCopy(dirHandle, originalRelPath, content) {
+    const normalized = normalizeVaultRelPath(originalRelPath);
+    const baseName = normalized.split('/').pop() || 'note.md';
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const dot = baseName.lastIndexOf('.');
+    const stem = dot > 0 ? baseName.slice(0, dot) : baseName;
+    const ext = dot > 0 ? baseName.slice(dot) : '.md';
+    const conflictPath = normalizeVaultRelPath(`Notes Studio Pro/90-Recovery/Conflicts/${stem}__conflict_${stamp}${ext}`);
+    return writeVaultFileVerified(dirHandle, conflictPath, content, null);
+  }
+
+  function setObsUiState(nextState, bannerText = '', tone = 'normal') {
+    uiState = UI_STATES.has(nextState) ? nextState : 'Vault disconnected';
+    const pill = document.getElementById('obsStatePill');
+    if (pill) {
+      pill.dataset.state = uiState;
+      pill.textContent = `● ${uiState}`;
+    }
+    const banner = document.getElementById('obsStatusBanner');
+    if (banner && bannerText) {
+      banner.textContent = bannerText;
+      banner.classList.toggle('is-warn', tone === 'warn');
+      banner.classList.toggle('is-error', tone === 'error');
+    }
+  }
+
+  function refreshCapabilityUI() {
+    const caps = detectCapabilities();
+    const summaryEl = document.getElementById('obsCapabilitySummary');
+    if (summaryEl) {
+      if (caps.canWriteThrough) {
+        summaryEl.textContent = 'File System Access API supported (Direct read/write after user permission)';
+      } else if (caps.hasWebkitDirectory) {
+        summaryEl.textContent = 'Direct folder write unavailable; Read-Only Stage Folder fallback available';
+      } else {
+        summaryEl.textContent = 'Folder access unsupported in this browser context';
+      }
+    }
+    const connectBtn = document.getElementById('obsConnectBtn');
+    if (connectBtn) connectBtn.disabled = !caps.hasDirectoryPicker;
+  }
+
+  function renderObsFileList() {
+    const listEl = document.getElementById('obsFileList');
+    const countEl = document.getElementById('obsFileCount');
+    if (!listEl) return;
+    if (countEl) countEl.textContent = String(eligibleFiles.length);
+    listEl.innerHTML = '';
+    if (eligibleFiles.length === 0) {
+      const empty = document.createElement('div');
+      empty.style.cssText = 'padding:12px;font-size:11px;color:var(--muted);';
+      empty.textContent = 'No eligible .md/.txt/.csv files loaded.';
+      listEl.appendChild(empty);
+      return;
+    }
+    for (const item of eligibleFiles) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'obs-file-item' + (activeFile?.relativePath === item.relativePath ? ' active' : '');
+      const titleSpan = document.createElement('span');
+      titleSpan.textContent = `${item.name}${item.isUnmanaged ? ' (unmanaged)' : ''}`;
+      const pathSpan = document.createElement('span');
+      pathSpan.className = 'obs-file-path';
+      pathSpan.textContent = item.relativePath;
+      btn.appendChild(titleSpan);
+      btn.appendChild(pathSpan);
+      btn.addEventListener('click', () => openObsFile(item));
+      listEl.appendChild(btn);
+    }
+  }
+
+  async function openObsFile(item) {
+    try {
+      let data;
+      if (accessMode === 'webkit-staged' && item.stagedFile) {
+        const rawText = await item.stagedFile.text();
+        const parsed = parseFrontmatter(rawText);
+        data = {
+          relativePath: item.relativePath,
+          openedFingerprint: await computeTextSha256(rawText),
+          ...parsed
+        };
+      } else if (rootHandle) {
+        data = await readVaultFileDirect(rootHandle, item.relativePath);
+        data.openedFingerprint = data.fingerprint;
+      } else {
+        return;
+      }
+
+      const draft = recoverableDrafts[data.relativePath];
+      const sectionTypeId = resolveCanonicalSectionType(data.meta?.section_type_id, data.meta?.legacy_section_type);
+      activeFile = {
+        relativePath: data.relativePath,
+        meta: data.meta || {},
+        unknownLines: data.unknownLines || [],
+        openedFingerprint: data.openedFingerprint,
+        isUnmanaged: Boolean(item.isUnmanaged)
+      };
+
+      document.getElementById('obsActiveFileLabel').textContent = item.name;
+      document.getElementById('obsPathInput').value = data.relativePath;
+      document.getElementById('obsSectionTypeSelect').value = draft?.sectionTypeId || sectionTypeId;
+      document.getElementById('obsLegacyTypeInput').value = data.meta?.legacy_section_type || '';
+      document.getElementById('obsBodyInput').value = draft ? draft.body : data.body;
+
+      const canWrite = accessMode === 'direct-rw';
+      document.getElementById('obsSaveBtn').disabled = !canWrite;
+      document.getElementById('obsExportStagedBtn').disabled = false;
+
+      if (draft) {
+        setObsUiState('Unsaved draft', `Restored unsaved local draft for ${data.relativePath}.`, 'warn');
+      } else if (accessMode === 'webkit-staged' || accessMode === 'direct-ro') {
+        setObsUiState('Read-only', `Opened ${data.relativePath} in read-only / staged mode.`);
+      } else {
+        setObsUiState('Saved to Vault', `Loaded ${data.relativePath} (verified fingerprint).`);
+      }
+      renderObsFileList();
+    } catch (err) {
+      if (err?.code === 'PERMISSION_REQUIRED') {
+        document.getElementById('obsRequestPermBtn').hidden = false;
+        setObsUiState('Permission required', err.message, 'warn');
+      } else {
+        setObsUiState('Vault disconnected', err?.message || 'Could not read Vault file.', 'error');
+      }
+    }
+  }
+
+  async function refreshObsVault() {
+    if (!rootHandle) return;
+    try {
+      const readPerm = await rootHandle.queryPermission({ mode: 'read' });
+      if (readPerm !== 'granted') {
+        document.getElementById('obsRequestPermBtn').hidden = false;
+        setObsUiState('Permission required', 'Click "Grant Write Permission" to revalidate folder access.', 'warn');
+        return;
+      }
+      const writePerm = await rootHandle.queryPermission({ mode: 'readwrite' });
+      accessMode = writePerm === 'granted' ? 'direct-rw' : 'direct-ro';
+      document.getElementById('obsRequestPermBtn').hidden = writePerm === 'granted';
+      eligibleFiles = await listEligibleFilesDirect(rootHandle);
+      document.getElementById('obsNewTestNoteBtn').disabled = accessMode !== 'direct-rw';
+      document.getElementById('obsRefreshBtn').disabled = false;
+      renderObsFileList();
+      if (accessMode === 'direct-ro') {
+        setObsUiState('Read-only', `Connected read-only to ${rootHandle.name}. Grant write permission to save.`, 'warn');
+      } else if (!Object.keys(recoverableDrafts).length) {
+        setObsUiState('Saved to Vault', `Connected to ${rootHandle.name} (${eligibleFiles.length} eligible files).`);
+      }
+    } catch (err) {
+      setObsUiState('Vault disconnected', err?.message || 'Failed to refresh Vault.', 'error');
+    }
+  }
+
+  function wireObsidianEvents() {
+    refreshCapabilityUI();
+
+    document.getElementById('obsConnectBtn')?.addEventListener('click', async () => {
+      if (typeof window.showDirectoryPicker !== 'function') {
+        setObsUiState('Read-only', 'showDirectoryPicker is unavailable in this browser. Use Stage Folder fallback.', 'warn');
+        return;
+      }
+      try {
+        // User-gesture-initiated picker
+        rootHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        handlePersisted = await persistVaultHandle(rootHandle);
+        document.getElementById('obsVaultNameLabel').textContent = rootHandle.name || 'Test Vault';
+        await refreshObsVault();
+      } catch (err) {
+        if (err?.name !== 'AbortError') {
+          setObsUiState('Vault disconnected', err?.message || 'Vault connection failed.', 'error');
+        }
+      }
+    });
+
+    document.getElementById('obsRequestPermBtn')?.addEventListener('click', async () => {
+      if (!rootHandle) return;
+      try {
+        const res = await rootHandle.requestPermission({ mode: 'readwrite' });
+        if (res === 'granted') {
+          await refreshObsVault();
+        } else {
+          setObsUiState('Permission required', 'Write permission was not granted. Local drafts remain safe.', 'warn');
+        }
+      } catch (err) {
+        setObsUiState('Permission required', err?.message || 'Permission request failed.', 'warn');
+      }
+    });
+
+    document.getElementById('obsRefreshBtn')?.addEventListener('click', refreshObsVault);
+
+    document.getElementById('obsNewTestNoteBtn')?.addEventListener('click', async () => {
+      if (!rootHandle || accessMode !== 'direct-rw') return;
+      const slugId = (globalThis.crypto?.randomUUID?.() || Date.now().toString(36)).slice(0, 8);
+      const relPath = `Notes Studio Pro/01-Workbench/Notes/synthetic-note__${slugId}.md`;
+      const nowIso = new Date().toISOString();
+      const content = serializeFrontmatter({
+        id: `note_${slugId}`,
+        title: `Synthetic Test Note ${slugId}`,
+        record_type: 'workbench_note',
+        section_type_id: 'general',
+        tags: ['wp2-test'],
+        created_at: nowIso,
+        updated_at: nowIso,
+        schema_version: 1
+      }, `# Synthetic Test Note ${slugId}\n\nCreated in disposable Test_Obsidian_Vault.\n`);
+      try {
+        await writeVaultFileVerified(rootHandle, relPath, content, null);
+        await refreshObsVault();
+        const createdItem = eligibleFiles.find(f => f.relativePath === relPath);
+        if (createdItem) await openObsFile(createdItem);
+      } catch (err) {
+        setObsUiState('Unsaved draft', err?.message || 'Could not create synthetic test note.', 'error');
+      }
+    });
+
+    const markDraftDirty = () => {
+      if (!activeFile) return;
+      recoverableDrafts[activeFile.relativePath] = {
+        body: document.getElementById('obsBodyInput').value,
+        sectionTypeId: document.getElementById('obsSectionTypeSelect').value,
+        savedAt: Date.now()
+      };
+      savePersistedDrafts(recoverableDrafts);
+      setObsUiState('Unsaved draft', `Unsaved changes in ${activeFile.relativePath}.`, 'warn');
+    };
+    document.getElementById('obsBodyInput')?.addEventListener('input', markDraftDirty);
+    document.getElementById('obsSectionTypeSelect')?.addEventListener('change', markDraftDirty);
+
+    document.getElementById('obsSaveBtn')?.addEventListener('click', async () => {
+      if (!activeFile || !rootHandle) return;
+      const body = document.getElementById('obsBodyInput').value;
+      const sectionTypeId = document.getElementById('obsSectionTypeSelect').value;
+      recoverableDrafts[activeFile.relativePath] = { body, sectionTypeId, savedAt: Date.now() };
+      savePersistedDrafts(recoverableDrafts);
+      const nextMeta = {
+        ...activeFile.meta,
+        id: activeFile.meta?.id || `note_${Date.now().toString(36)}`,
+        title: activeFile.meta?.title || activeFile.relativePath.split('/').pop(),
+        section_type_id: sectionTypeId,
+        updated_at: new Date().toISOString(),
+        schema_version: activeFile.meta?.schema_version ?? 1
+      };
+      const serialized = serializeFrontmatter(nextMeta, body, activeFile.unknownLines || []);
+      try {
+        const res = await writeVaultFileVerified(rootHandle, activeFile.relativePath, serialized, activeFile.openedFingerprint);
+        activeFile.meta = nextMeta;
+        activeFile.openedFingerprint = res.fingerprint;
+        delete recoverableDrafts[activeFile.relativePath];
+        savePersistedDrafts(recoverableDrafts);
+        const conflictBtn = document.getElementById('obsSaveConflictCopyBtn');
+        if (conflictBtn) conflictBtn.hidden = true;
+        setObsUiState('Saved to Vault', `Saved & verified (${res.size} bytes) to ${res.relativePath}.`);
+        await refreshObsVault();
+      } catch (err) {
+        if (err?.code === 'CONFLICT_DETECTED') {
+          const conflictBtn = document.getElementById('obsSaveConflictCopyBtn');
+          if (conflictBtn) conflictBtn.hidden = false;
+          setObsUiState('Conflict detected', `${err.message} Both versions can be preserved via "Save Conflict Copy".`, 'error');
+        } else if (err?.code === 'PERMISSION_REQUIRED') {
+          document.getElementById('obsRequestPermBtn').hidden = false;
+          setObsUiState('Permission required', `${err.message} Your draft is preserved.`, 'warn');
+        } else {
+          setObsUiState('Unsaved draft', `${err?.message || 'Write failed.'} Your draft is preserved.`, 'error');
+        }
+      }
+    });
+
+    document.getElementById('obsSaveConflictCopyBtn')?.addEventListener('click', async () => {
+      if (!activeFile || !rootHandle) return;
+      const body = document.getElementById('obsBodyInput').value;
+      const sectionTypeId = document.getElementById('obsSectionTypeSelect').value;
+      const nextMeta = {
+        ...activeFile.meta,
+        id: activeFile.meta?.id || `note_${Date.now().toString(36)}`,
+        title: `${activeFile.meta?.title || activeFile.relativePath.split('/').pop()} (Conflict Copy)`,
+        section_type_id: sectionTypeId,
+        updated_at: new Date().toISOString(),
+        schema_version: activeFile.meta?.schema_version ?? 1
+      };
+      const serialized = serializeFrontmatter(nextMeta, body, activeFile.unknownLines || []);
+      try {
+        const res = await writeConflictCopy(rootHandle, activeFile.relativePath, serialized);
+        delete recoverableDrafts[activeFile.relativePath];
+        savePersistedDrafts(recoverableDrafts);
+        document.getElementById('obsSaveConflictCopyBtn').hidden = true;
+        setObsUiState('Saved to Vault', `Preserved both versions! Conflict copy saved to ${res.relativePath}.`);
+        await refreshObsVault();
+      } catch (err) {
+        setObsUiState('Unsaved draft', err?.message || 'Could not save conflict copy; draft preserved.', 'error');
+      }
+    });
+
+    // Startup handle restoration check (queryPermission ONLY — never calls requestPermission automatically)
+    loadPersistedVaultHandle().then(async (savedHandle) => {
+      if (!savedHandle || typeof savedHandle.queryPermission !== 'function') return;
+      rootHandle = savedHandle;
+      handlePersisted = true;
+      const label = document.getElementById('obsVaultNameLabel');
+      if (label) label.textContent = savedHandle.name || 'Test Vault';
+      await refreshObsVault();
+    }).catch(() => {});
+
+    document.getElementById('obsWebkitDirInput')?.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      eligibleFiles = files
+        .filter(f => {
+          const rel = String(f.webkitRelativePath || f.name).replace(/\\/g, '/');
+          return !rel.includes('/.obsidian/') && !rel.startsWith('.obsidian/') && /\.(md|txt|csv)$/i.test(f.name);
+        })
+        .map(f => ({
+          relativePath: String(f.webkitRelativePath || f.name).replace(/\\/g, '/'),
+          name: f.name,
+          size: f.size,
+          kind: f.name.endsWith('.md') ? 'markdown' : 'text',
+          isUnmanaged: true,
+          stagedFile: f
+        }));
+      accessMode = 'webkit-staged';
+      rootHandle = null;
+      document.getElementById('obsVaultNameLabel').textContent = 'Staged Folder (Read-Only Fallback)';
+      document.getElementById('obsNewTestNoteBtn').disabled = true;
+      document.getElementById('obsSaveBtn').disabled = true;
+      renderObsFileList();
+      setObsUiState('Read-only', `Loaded ${eligibleFiles.length} files via webkitdirectory fallback (no direct write-through).`, 'warn');
+    });
+
+    document.getElementById('obsExportStagedBtn')?.addEventListener('click', () => {
+      if (!activeFile) return;
+      const body = document.getElementById('obsBodyInput').value;
+      const sectionTypeId = document.getElementById('obsSectionTypeSelect').value;
+      const serialized = serializeFrontmatter({
+        ...activeFile.meta,
+        section_type_id: sectionTypeId,
+        updated_at: new Date().toISOString()
+      }, body, activeFile.unknownLines || []);
+      const blob = new Blob([serialized], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = activeFile.relativePath.split('/').pop() || 'staged-note.md';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', wireObsidianEvents);
+  } else {
+    wireObsidianEvents();
+  }
+
+  window.__OmObsidian = {
+    CANONICAL_SECTION_TYPES,
+    LEGACY_SECTION_TYPES,
+    LEGACY_TO_CANONICAL_MAP,
+    detectCapabilities,
+    normalizeVaultRelPath,
+    computeTextSha256,
+    parseFrontmatter,
+    serializeFrontmatter,
+    resolveCanonicalSectionType,
+    listEligibleFilesDirect,
+    readVaultFileDirect,
+    writeVaultFileVerified,
+    writeConflictCopy,
+    loadPersistedDrafts,
+    savePersistedDrafts,
+    persistVaultHandle,
+    loadPersistedVaultHandle,
+    refreshCapabilityUI,
+    getState: () => ({
+      uiState,
+      accessMode,
+      hasRootHandle: Boolean(rootHandle),
+      handlePersisted,
+      eligibleCount: eligibleFiles.length,
+      activePath: activeFile?.relativePath || null,
+      draftCount: Object.keys(recoverableDrafts).length
+    })
+  };
+})();
 </script>
 </body>
 </html>
