@@ -1,6 +1,17 @@
 # Codex Session Progress
 
-Last updated: 2026-11-10 22:30 (Asia/Kolkata; Subpath Iframe Dynamic Base Resolution Verified & Deployed to GitHub Pages)
+Last updated: 2026-12-12 09:05 (Asia/Kolkata; Notes Studio Pro Splitters/Overlap Fix + StrictMode DB Seed Guard Verified & Synced to `master` & `ai-studio-dev`)
+
+## Recent Architectural Milestones (2026-12-12)
+- **Notes Studio Pro Splitter Geometry & Overlap Resolution (`public/notes-studio-pro.html`)**:
+  - **Root Cause 1**: `.pane-splitter[data-axis="x"]` used `top: 8px; bottom: 8px; z-index: 30`, causing vertical orange column dividers to cut across the full-width `BOTTOM DOCK` row in `twoBottom` and `threeBottom` layouts. Fixed `positionPaneSplitters()` to bound vertical splitters dynamically (`top`, `bottom: auto`, `height`) to stop cleanly above `BOTTOM DOCK` whenever the bottom row is active and uncollapsed.
+  - **Root Cause 2**: `renderPaneSplitters()` omitted the `.splitter-toggle-group` wrapper defined in CSS, misaligning collapse chevrons. Wrapped `x` and `y` collapse chevrons in `<div class="splitter-toggle-group">`.
+  - **Root Cause 3**: `@media (max-width: 1080px) and (min-width: 681px)` forced `.note-pane { min-height: 240px }`, overflowing Row 1 over `BOTTOM DOCK` inside compact embedded/AI Studio preview panes, and `.pane-tools` clipped button text (`Markdor...`) / triggered native scrollbars. Scoped `min-height: 0` cleanly for `twoBottom`/`threeBottom`, added `::-webkit-scrollbar{display:none}` on `.pane-tools`, and hid verbose button labels on narrow split columns (`<= 1380px`) while preserving full labels on `BOTTOM DOCK` / maximized panes.
+- **React 19 `StrictMode` DB Seeding Race Fix (`src/db/index.ts`)**:
+  - **Root Cause**: Concurrent `StrictMode` mount `useEffect` invocations + `ResearchHubView` / `HimalayanSpatialGis` calls raced `count() === 0` before `bulkAdd` finished, throwing `ConstraintError` (`Error seeding research inquiries` & `Uncaught (in promise)`).
+  - **Resolution**: Added single-flight in-flight promise deduplication (`researchSeedPromise`, `dailySeedPromise`, `seedDataPromise`, `khasraSeedPromise`) and switched idempotent starter seeds to `bulkPut` / `put`.
+- **Pre-Edit Snapshot**: `version_backups/snapshot_20261212_085800` (616 files, 11.37 MiB).
+- **Verification**: `npm run build` (`4.92s`, 2019 modules), `npm run lint` (`oxlint`, 0 errors), inline `<script>` syntax check (`1/1`), `test_obsidian_vault_adapter.mjs` (`15/15`), `test_projects_phase1a.mjs` (`16/16`), `test_projects_phase1b.mjs` (`25/25`), `test_projects_phase1b3.mjs` (`25/25`), and live browser verification (`0` console errors; vertical splitters stop at `y=580.06` above `BOTTOM DOCK` `y=586.86`).
 
 ## Recent Architectural Milestones (2026-11-10)
 - **Subpath Iframe Dynamic Base Resolution**: Resolved embedded 404 issue in `NotesStudioProView.tsx` and `NotesStudioPreviewView.tsx` where hardcoded root `/notes-studio-pro.html` failed on GitHub Pages (`/om-os-app/`). Switched to `import.meta.env.BASE_URL` dynamic derivation (`${baseUrl}notes-studio-pro.html`), and enhanced `handleRefresh` with timestamp query cache-busting.

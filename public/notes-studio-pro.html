@@ -164,16 +164,26 @@ button:active, .ribbon-tab:active, .nav-item:active, .vault-item:active, .layout
 .pane-label{flex:none;padding:3px 5px;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--accent);font:800 9px ui-monospace,monospace}
 .note-select{flex:1;min-width:60px;max-width:185px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-size:10px;font-weight:700}
 .pane-tools{display:flex;align-items:center;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.pane-tools::-webkit-scrollbar{display:none}
 .pane-layout-actions{display:flex;align-items:center;gap:2px;flex:none}
 .pane-layout-action{display:flex;align-items:center;justify-content:center;gap:3px;min-height:26px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--muted);font-size:9px;white-space:nowrap}
 .pane-layout-action:hover,.pane-layout-action[aria-pressed="true"]{border-color:var(--accent);background:var(--accentMuted);color:var(--accent)}
-.pane-tool{display:flex;align-items:center;gap:3px;flex:none;padding:4px 6px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--muted);font-size:9px;white-space:nowrap}
+.pane-tool{display:flex;align-items:center;gap:3px;flex:none;padding:4px 5px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--muted);font-size:9px;white-space:nowrap}
 .pane-tool:hover{background:var(--hover);border-color:var(--line);color:var(--accent)}
 .pane-tool.active{background:var(--accent);color:white}
 .pane-tool.danger:hover{color:#f87171;background:rgba(239,68,68,.15)}
 
+@media (max-width: 1380px) and (min-width: 681px) {
+  .panel-grid.mode-threeBottom .note-pane:not(.orientation-horizontal):not(.maximized) .pane-tool span,
+  .panel-grid.mode-vertical .note-pane:not(.orientation-horizontal):not(.maximized) .pane-tool span,
+  .panel-grid.mode-grid3x2 .note-pane:not(.orientation-horizontal):not(.maximized) .pane-tool span{display:none}
+  .panel-grid.mode-threeBottom .note-pane:not(.orientation-horizontal):not(.maximized) .pane-layout-action span,
+  .panel-grid.mode-vertical .note-pane:not(.orientation-horizontal):not(.maximized) .pane-layout-action span,
+  .panel-grid.mode-grid3x2 .note-pane:not(.orientation-horizontal):not(.maximized) .pane-layout-action span{display:none}
+}
 @media (max-width: 1080px) and (min-width: 681px) {
-  .note-pane{min-height:240px}
+  .panel-grid.mode-vertical .note-pane,.panel-grid.mode-grid3x2 .note-pane{min-height:200px}
+  .panel-grid.mode-twoBottom .note-pane,.panel-grid.mode-threeBottom .note-pane{min-height:0}
 }
 @media (max-width: 680px) {
   body{overflow:hidden}
@@ -210,7 +220,7 @@ button:active, .ribbon-tab:active, .nav-item:active, .vault-item:active, .layout
 .format-bar button{min-width:24px;height:22px;padding:2px 4px;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--muted);font-size:10px}
 .format-bar button:hover{background:var(--hover);color:var(--ink);border-color:var(--line)}
 
-.editor{flex:1;min-height:90px;overflow-y:auto;padding:10px 12px;font-size:11px;line-height:1.65;outline:none;user-select:text}
+.editor{flex:1;min-height:48px;overflow-y:auto;padding:10px 12px;font-size:11px;line-height:1.65;outline:none;user-select:text}
 .editor table{width:100%;border-collapse:collapse;margin:8px 0;font-size:10px}
 .editor th,.editor td{padding:5px 7px;border:1px solid var(--line);text-align:left}
 .editor th{background:var(--surface2);color:var(--accent);font-weight:700}
@@ -221,7 +231,7 @@ button:active, .ribbon-tab:active, .nav-item:active, .vault-item:active, .layout
 .editor .prompt-card strong{color:var(--accent)}
 .editor .prompt-card pre{margin:4px 0 0;padding:6px;border-radius:5px;background:var(--bg);font-family:ui-monospace,monospace;font-size:10px;white-space:pre-wrap}
 
-.editor-raw{width:100%;flex:1;min-height:90px;padding:10px 12px;font-family:ui-monospace,monospace;font-size:11px;line-height:1.6;background:var(--bg);color:var(--ink);border:0;outline:none;resize:none;box-sizing:border-box;display:none}
+.editor-raw{width:100%;flex:1;min-height:48px;padding:10px 12px;font-family:ui-monospace,monospace;font-size:11px;line-height:1.6;background:var(--bg);color:var(--ink);border:0;outline:none;resize:none;box-sizing:border-box;display:none}
 
 .pane-footer{display:flex;flex-wrap:wrap;gap:4px;padding:5px 8px;border-top:1px solid var(--line);background:rgba(0,0,0,.15)}
 .prop{padding:2px 5px;border:1px solid var(--line);border-radius:4px;color:var(--muted);font-size:9px}
@@ -2900,7 +2910,7 @@ function renderPaneSplitters(grid,mode){
       handle.setAttribute('aria-label',`Resize note columns ${index+1} and ${index+2}`);
       handle.title=`Drag to resize columns ${index+1} and ${index+2}`;
       handle.style.left=`calc(8px + (100% - 16px - ${(columns-1)*7}px) * ${cumulative} + ${index*7+3.5}px)`;
-      handle.innerHTML=splitterToggleMarkup(mode,'x',index,index,'‹','Collapse column '+(index+1))+splitterToggleMarkup(mode,'x',index,index+1,'›','Collapse column '+(index+2));
+      handle.innerHTML=`<div class="splitter-toggle-group">${splitterToggleMarkup(mode,'x',index,index,'‹','Collapse column '+(index+1))+splitterToggleMarkup(mode,'x',index,index+1,'›','Collapse column '+(index+2))}</div>`;
       grid.appendChild(handle);
     }
   }
@@ -2915,7 +2925,7 @@ function renderPaneSplitters(grid,mode){
     handle.setAttribute('aria-label','Resize the upper panes and bottom dock');
     handle.title='Drag to resize the upper panes and bottom dock';
     handle.style.top=`calc(8px + (100% - 16px - 7px) * ${ratio} + 3.5px)`;
-    handle.innerHTML=splitterToggleMarkup(mode,'y',0,0,'⌃','Collapse upper row')+splitterToggleMarkup(mode,'y',0,1,'⌄','Collapse bottom row');
+    handle.innerHTML=`<div class="splitter-toggle-group">${splitterToggleMarkup(mode,'y',0,0,'⌃','Collapse upper row')+splitterToggleMarkup(mode,'y',0,1,'⌄','Collapse bottom row')}</div>`;
     grid.appendChild(handle);
   }
   positionPaneSplitters(grid,mode);
@@ -2931,27 +2941,44 @@ function splitterToggleMarkup(mode,axis,index,trackIndex,glyph,label){
 function positionPaneSplitters(grid,mode){
   const tracks=layoutTracks[mode];if(!tracks)return;
   const columns=layoutColumnCount(mode),totalColumns=tracks.columns.reduce((sum,value)=>sum+Math.max(0,value),0);
-  const style=getComputedStyle(grid),horizontalPadding=(parseFloat(style.paddingLeft)||0)+(parseFloat(style.paddingRight)||0),verticalPadding=(parseFloat(style.paddingTop)||0)+(parseFloat(style.paddingBottom)||0),gap=parseFloat(style.columnGap)||7,rowGap=parseFloat(style.rowGap)||7;
+  const style=getComputedStyle(grid),padLeft=parseFloat(style.paddingLeft)||0,padRight=parseFloat(style.paddingRight)||0,padTop=parseFloat(style.paddingTop)||0,padBottom=parseFloat(style.paddingBottom)||0;
+  const horizontalPadding=padLeft+padRight,verticalPadding=padTop+padBottom,gap=parseFloat(style.columnGap)||7,rowGap=parseFloat(style.rowGap)||7;
   const usableWidth=grid.clientWidth-horizontalPadding-gap*(columns-1),usableHeight=grid.clientHeight-verticalPadding-rowGap*(tracks.rows.length-1);
+  let rowPosition=null;
+  if(tracks.rows.length>1){
+    const rowSum=tracks.rows.reduce((sum,value)=>sum+Math.max(0,value),0);
+    const ratio=rowSum>0?Math.max(0,tracks.rows[0])/rowSum:0.5;
+    const dockIdx=mode==='twoBottom'?2:mode==='threeBottom'?3:-1;
+    const dockPane=dockIdx>=0?grid.querySelectorAll('.note-pane')[dockIdx]:null;
+    if(dockPane&&dockPane.classList.contains('orientation-horizontal')&&tracks.rows[0]>0&&tracks.rows[1]>0){
+      rowPosition=dockPane.offsetTop-rowGap/2;
+    }else{
+      rowPosition=padTop+usableHeight*ratio+rowGap/2;
+      if(tracks.rows[0]<=0)rowPosition=Math.max(24,rowPosition+14);
+      if(tracks.rows[1]<=0)rowPosition=Math.min(grid.clientHeight-24,rowPosition-14);
+    }
+    const rowHandle=grid.querySelector('.pane-splitter[data-axis="y"]');
+    if(rowHandle)rowHandle.style.top=`${rowPosition}px`;
+  }
+  const hasFullWidthBottomDock=(mode==='twoBottom'||mode==='threeBottom')&&tracks.rows.length>1&&tracks.rows[1]>0&&rowPosition!==null;
   let cumulative=0;
   grid.querySelectorAll('.pane-splitter[data-axis="x"]').forEach(handle=>{
     const index=Number(handle.dataset.index);
     cumulative+=Math.max(0,tracks.columns[index])/totalColumns;
-    let position=(parseFloat(style.paddingLeft)||0)+usableWidth*cumulative+gap*index+gap/2;
+    let position=padLeft+usableWidth*cumulative+gap*index+gap/2;
     if(tracks.columns[index]<=0)position=Math.max(24,position+14);
     if(tracks.columns[index+1]<=0)position=Math.min(grid.clientWidth-24,position-14);
     handle.style.left=`${position}px`;
-  });
-  if(tracks.rows.length>1){
-    const ratio=Math.max(0,tracks.rows[0])/tracks.rows.reduce((sum,value)=>sum+Math.max(0,value),0);
-    const rowHandle=grid.querySelector('.pane-splitter[data-axis="y"]');
-    if(rowHandle){
-      let position=(parseFloat(style.paddingTop)||0)+usableHeight*ratio+rowGap/2;
-      if(tracks.rows[0]<=0)position=Math.max(24,position+14);
-      if(tracks.rows[1]<=0)position=Math.min(grid.clientHeight-24,position-14);
-      rowHandle.style.top=`${position}px`;
+    if(hasFullWidthBottomDock){
+      handle.style.top=`${padTop}px`;
+      handle.style.bottom='auto';
+      handle.style.height=`${Math.max(24,rowPosition-padTop-rowGap/2)}px`;
+    }else{
+      handle.style.top='';
+      handle.style.bottom='';
+      handle.style.height='';
     }
-  }
+  });
 }
 
 let activePaneSplitter=null;

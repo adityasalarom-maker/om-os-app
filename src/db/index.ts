@@ -801,13 +801,20 @@ export async function purgeLegacyPkmArtifacts() {
 
 // Seed initial realistic data from Om Knowledge OS v2.0 if database is empty
 
-export async function initializeResearchInquiriesIfEmpty() {
-  try {
-    const count = await db.researchInquiries.count();
-    if (count > 0) return;
+let researchSeedPromise: Promise<void> | null = null;
+let dailySeedPromise: Promise<void> | null = null;
+let seedDataPromise: Promise<void> | null = null;
+let khasraSeedPromise: Promise<void> | null = null;
 
-    const now = Date.now();
-    await db.researchInquiries.bulkAdd([
+export async function initializeResearchInquiriesIfEmpty() {
+  if (researchSeedPromise) return researchSeedPromise;
+  researchSeedPromise = (async () => {
+    try {
+      const count = await db.researchInquiries.count();
+      if (count > 0) return;
+
+      const now = Date.now();
+      await db.researchInquiries.bulkPut([
       {
         id: 'res-1',
         title: 'Optimal Panchakarma protocols for Vata-Pitta equilibrium in sub-zero Himalayan altitudes',
@@ -932,20 +939,26 @@ export async function initializeResearchInquiriesIfEmpty() {
         updatedAt: now
       }
     ]);
-    console.log('Seeded 3 authentic research inquiries into db.researchInquiries');
-  } catch (err) {
-    console.error('Error seeding research inquiries:', err);
-  }
+      console.log('Seeded 3 authentic research inquiries into db.researchInquiries');
+    } catch (err) {
+      console.error('Error seeding research inquiries:', err);
+    } finally {
+      researchSeedPromise = null;
+    }
+  })();
+  return researchSeedPromise;
 }
 
 
 
 export async function initializeDailyTrackerIfEmpty() {
-  try {
-    const count = await db.activities.count();
-    if (count > 0) return;
-    const now = Date.now();
-    await db.activities.bulkAdd([
+  if (dailySeedPromise) return dailySeedPromise;
+  dailySeedPromise = (async () => {
+    try {
+      const count = await db.activities.count();
+      if (count > 0) return;
+      const now = Date.now();
+      await db.activities.bulkPut([
       { id: 'act_wake', name: 'Wake Up', defaultMode: 'EVENT', defaultRole: 'PRIMARY', createdAt: now, updatedAt: now },
       { id: 'act_washroom', name: 'Washroom & Hygiene', defaultMode: 'INTERVAL', defaultRole: 'PRIMARY', createdAt: now, updatedAt: now },
       { id: 'act_bath', name: 'Bath', defaultMode: 'INTERVAL', defaultRole: 'PRIMARY', createdAt: now, updatedAt: now },
@@ -957,28 +970,37 @@ export async function initializeDailyTrackerIfEmpty() {
       { id: 'act_medicine', name: 'Medicine', defaultMode: 'EVENT', defaultRole: 'PRIMARY', createdAt: now, updatedAt: now },
       { id: 'act_sleep', name: 'Night Sleep', defaultMode: 'INTERVAL', defaultRole: 'PRIMARY', createdAt: now, updatedAt: now },
     ]);
-  } catch (err) {
-    console.warn('Failed to seed starter activities:', err);
-  }
+    } catch (err) {
+      console.warn('Failed to seed starter activities:', err);
+    } finally {
+      dailySeedPromise = null;
+    }
+  })();
+  return dailySeedPromise;
 }
 
 export async function initializeSeedDataIfEmpty() {
-  await initializeDailyTrackerIfEmpty();
-  await initializeResearchInquiriesIfEmpty();
-  // Purge any residual ChatGPT seed records
-  await purgeLegacyPkmArtifacts();
+  if (seedDataPromise) return seedDataPromise;
+  seedDataPromise = (async () => {
+    await initializeDailyTrackerIfEmpty();
+    await initializeResearchInquiriesIfEmpty();
+    // Purge any residual ChatGPT seed records
+    await purgeLegacyPkmArtifacts();
 
-  const projectCount = await db.projects.count();
-  if (projectCount > 0) return;
+    const projectCount = await db.projects.count();
+    if (projectCount > 0) {
+      await ensureSeedKhasraParcelsIfEmpty();
+      return;
+    }
 
-  const now = Date.now();
+    const now = Date.now();
 
-  // Seed Projects
-  const p1Id = 'proj-1';
-  const p2Id = 'proj-2';
-  const p3Id = 'proj-3';
+    // Seed Projects
+    const p1Id = 'proj-1';
+    const p2Id = 'proj-2';
+    const p3Id = 'proj-3';
 
-  await db.projects.bulkAdd([
+    await db.projects.bulkPut([
     {
       id: p1Id,
       name: 'Om Knowledge OS Architecture & Deployment',
@@ -1021,7 +1043,7 @@ export async function initializeSeedDataIfEmpty() {
   ]);
 
   // Seed Tasks (Eisenhower Matrix)
-  await db.tasks.bulkAdd([
+  await db.tasks.bulkPut([
     {
       id: 'task-1',
       title: 'Configure Google Sheets Sync bridge for Tasks table',
@@ -1099,7 +1121,7 @@ export async function initializeSeedDataIfEmpty() {
   ]);
 
   // Seed Knowledge Vault
-  await db.knowledge.bulkAdd([
+  await db.knowledge.bulkPut([
     {
       id: 'know-1',
       title: 'Vivarta Vada vs Parinama Vada: Core Metaphysics',
@@ -1146,7 +1168,7 @@ When integrating personal knowledge into an OS:
   ]);
 
   // Seed Goals (Life Pyramid)
-  await db.goals.bulkAdd([
+  await db.goals.bulkPut([
     {
       id: 'goal-1',
       title: 'Realize Self-Mastery & Consistent Meditative Absorption (Dhyana)',
@@ -1190,7 +1212,7 @@ When integrating personal knowledge into an OS:
   ]);
 
   // Seed Pantry / Kitchen Operations
-  await db.pantry.bulkAdd([
+  await db.pantry.bulkPut([
     {
       id: 'pantry-1',
       itemName: 'Organic Basmati Rice (Aged)',
@@ -1235,7 +1257,7 @@ When integrating personal knowledge into an OS:
 
   // Seed Today's Journal Entry
   const todayStr = new Date().toISOString().split('T')[0];
-  await db.journal.add({
+  await db.journal.put({
     id: `journal-${todayStr}`,
     date: todayStr,
     entryType: 'Daily',
@@ -1255,16 +1277,22 @@ When integrating personal knowledge into an OS:
     updatedAt: now,
   });
 
-  // Seed Himalayan Khasra cadastral parcels
-  await ensureSeedKhasraParcelsIfEmpty();
+    // Seed Himalayan Khasra cadastral parcels
+    await ensureSeedKhasraParcelsIfEmpty();
+  })().finally(() => {
+    seedDataPromise = null;
+  });
+  return seedDataPromise;
 }
 
 export async function ensureSeedKhasraParcelsIfEmpty() {
-  const count = await db.khasraParcels.count();
-  if (count > 0) return;
+  if (khasraSeedPromise) return khasraSeedPromise;
+  khasraSeedPromise = (async () => {
+    const count = await db.khasraParcels.count();
+    if (count > 0) return;
 
-  const now = Date.now();
-  await db.khasraParcels.bulkAdd([
+    const now = Date.now();
+    await db.khasraParcels.bulkPut([
     {
       id: 'khasra-142-1',
       khasraNumber: '142/1',
@@ -1379,7 +1407,7 @@ export async function ensureSeedKhasraParcelsIfEmpty() {
   ]);
 
   // Seed Metaphysical Dream & Astral Logs
-  await db.dreamLogs.bulkAdd([
+  await db.dreamLogs.bulkPut([
     {
       id: 'dream-1',
       date: new Date(now - 86400000).toISOString().split('T')[0],
@@ -1447,7 +1475,7 @@ export async function ensureSeedKhasraParcelsIfEmpty() {
   ]);
 
   // Seed Sadhana Discipline & Practice Logs
-  await db.sadhanaLogs.bulkAdd([
+  await db.sadhanaLogs.bulkPut([
     {
       id: 'sadhana-1',
       date: new Date(now).toISOString().split('T')[0],
@@ -1517,7 +1545,7 @@ export async function ensureSeedKhasraParcelsIfEmpty() {
   ]);
 
   // Seed Canonical Vedic & Philosophical Verses
-  await db.vedicVerses.bulkAdd([
+  await db.vedicVerses.bulkPut([
     {
       id: 'verse-mandukya-1',
       canon: 'Upanishad',
@@ -1714,7 +1742,7 @@ export async function ensureSeedKhasraParcelsIfEmpty() {
   ]);
 
   // Seed The 7 Classical Causation Vadas
-  await db.philosophicalVadas.bulkAdd([
+  await db.philosophicalVadas.bulkPut([
     {
       id: 'vada-vivarta',
       name: 'Vivarta-Vāda (Apparent Transformation)',
@@ -1797,7 +1825,7 @@ export async function ensureSeedKhasraParcelsIfEmpty() {
   // Seed Pranayama Sessions if empty
   const pranaCount = await db.pranayamaSessions.count();
   if (pranaCount === 0) {
-    await db.pranayamaSessions.bulkAdd([
+    await db.pranayamaSessions.bulkPut([
       {
         id: 'prana-seed-1',
         date: new Date(now - 86400000 * 2).toISOString().split('T')[0],
@@ -1848,6 +1876,10 @@ export async function ensureSeedKhasraParcelsIfEmpty() {
       }
     ]);
   }
+  })().finally(() => {
+    khasraSeedPromise = null;
+  });
+  return khasraSeedPromise;
 }
 
 
