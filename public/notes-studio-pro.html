@@ -1774,6 +1774,8 @@ button:active, .ribbon-tab:active, .nav-item:active, .vault-item:active, .layout
         <div class="obs-banner" id="obsStatusBanner" role="status" aria-live="polite">
           Connect a disposable <strong>Test_Obsidian_Vault</strong> folder via user gesture. <code>.obsidian/</code> is excluded from writes and pre-existing unmanaged files are preserved.
         </div>
+        <div class="obs-banner is-warn" id="obsNestedVaultBanner" data-ag-id="ObsidianVaultManager_Banner_NestedVaultAlert" role="status" hidden></div>
+        <div class="obs-banner is-warn" id="obsRecoveryBanner" data-ag-id="ObsidianVaultManager_Banner_RecoveryStatus" role="status" hidden></div>
 
         <div class="obs-grid">
           <div class="obs-panel" data-ag-id="ObsidianVaultManager_Sidebar_FileTree">
@@ -6536,33 +6538,138 @@ window.addEventListener('online', () => {
     };
   }
 
-  function normalizeVaultRelPath(rawPath) {
+  const WINDOWS_RESERVED_NAME_RE = /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i;
+  const MANIFEST_REL_PATH = 'Notes Studio Pro/00-System/vault-manifest.json';
+  const JOURNAL_REL_PATH = 'Notes Studio Pro/00-System/operation-log.jsonl';
+  const EXPECTED_MANIFEST_SCHEMA_VERSION = 1;
+  const EXPECTED_MANIFEST_ADAPTER_VERSION = 'wp3-v1';
+  const NON_TERMINAL_OP_STATES = new Set([
+    'PREFLIGHT_VERIFIED', 'RECOVERY_COPIES_VERIFIED', 'TARGETS_WRITTEN',
+    'LINKS_REWRITTEN', 'JOURNAL_COMMITTED', 'SOURCE_CLEANED',
+    'FAILED_RECOVERABLE', 'NEEDS_USER_RESOLUTION'
+  ]);
+  const TERMINAL_OP_STATES = new Set([
+    'COMPLETED', 'ABORTED_BEFORE_MUTATION', 'ROLLED_BACK', 'RESOLVED_BY_USER'
+  ]);
+  const VALID_OP_TYPES = new Set(['soft_delete', 'restore', 'move_rename']);
+  const VALID_USER_RESOLUTION_STRATEGIES = new Set([
+    'keep_disk', 'keep_external', 'keep_conflict_copy', 'manual_reconciled'
+  ]);
+
+  let nestedObsidianRoots = [];
+  let incompleteOperations = [];
+  const recoveryLockedPaths = new Set();
+  const pathMutexQueues = new Map();
+  let recoveryStateStale = false;
+  let recoveryStateWarning = '';
+  let lastKnownManifestSha256 = null;
+  const manifestBaselineHashes = new WeakMap();
+  let manifestConflictReason = '';
+
+  function normalizeLexicalVaultPath(rawPath) {
     if (typeof rawPath !== 'string') throw new Error('Invalid path: must be a string.');
     if (rawPath.includes('\0')) throw new Error('Invalid path: null byte rejected.');
-    const trimmed = rawPath.trim().replace(/\\/g, '/');
-    if (!trimmed) throw new Error('Invalid path: empty path.');
-    if (trimmed.startsWith('/') || /^[a-zA-Z]:/.test(trimmed)) {
-      throw new Error('Path confinement violation: absolute or drive-prefixed path rejected.');
+    if (!rawPath.trim()) throw new Error('Invalid path: empty path.');
+    const normalizedSlashes = rawPath.replace(/\\/g, '/');
+    if (normalizedSlashes.startsWith('/') || /^[a-zA-Z]:/.test(normalizedSlashes)) {
+      throw new Error('Path confinement violation: absolute, UNC, or drive-prefixed path rejected.');
     }
-    const parts = trimmed.split('/').filter(Boolean);
+    const parts = normalizedSlashes.split('/').filter(Boolean);
     if (parts.length === 0) throw new Error('Invalid path: empty segments.');
     for (const seg of parts) {
       if (seg === '.' || seg === '..') {
         throw new Error('Path confinement violation: traversal segment rejected.');
       }
+      if (/[<>:"|?*]/.test(seg) || /[\s.]$/.test(seg)) {
+        throw Object.assign(new Error(`Windows-unsafe filename segment rejected: ${seg}`), { code: 'INVALID_WINDOWS_NAME' });
+      }
+      const stem = seg.split('.')[0];
+      if (WINDOWS_RESERVED_NAME_RE.test(seg) || WINDOWS_RESERVED_NAME_RE.test(stem)) {
+        throw Object.assign(new Error(`Reserved Windows device name rejected: ${seg}`), { code: 'RESERVED_WINDOWS_NAME' });
+      }
     }
-    const normalized = parts.join('/');
+    return parts.join('/');
+  }
+
+  function normalizeVaultRelPath(rawPath) {
+    const normalized = normalizeLexicalVaultPath(rawPath);
     if (normalized === '.obsidian' || normalized.startsWith('.obsidian/')) {
-      throw new Error('Protected path violation: .obsidian/ is read-only and excluded.');
+      throw Object.assign(new Error('Protected path violation: .obsidian/ is read-only and excluded.'), { code: 'PROTECTED_SYSTEM_PATH' });
     }
     return normalized;
   }
 
-  async function computeTextSha256(text) {
+  function normalizeUserVaultRelPath(rawPath) {
+    const normalized = normalizeVaultRelPath(rawPath);
+    if (
+      normalized === 'Notes Studio Pro/00-System' ||
+      normalized.startsWith('Notes Studio Pro/00-System/') ||
+      normalized === 'Notes Studio Pro/90-Recovery/Transactions' ||
+      normalized.startsWith('Notes Studio Pro/90-Recovery/Transactions/')
+    ) {
+      throw Object.assign(new Error(`Protected system path blocked for user operations: ${normalized}`), { code: 'PROTECTED_SYSTEM_PATH' });
+    }
+    return normalized;
+  }
+
+  function resolveManifestWritePath(rawPath) {
+    const normalized = normalizeVaultRelPath(rawPath);
+    if (normalized !== MANIFEST_REL_PATH) {
+      throw Object.assign(new Error(`Manifest writer allowlist violation: ${normalized}`), { code: 'ALLOWLIST_VIOLATION' });
+    }
+    return normalized;
+  }
+
+  function resolveJournalWritePath(rawPath) {
+    const normalized = normalizeVaultRelPath(rawPath);
+    if (normalized !== JOURNAL_REL_PATH) {
+      throw Object.assign(new Error(`Journal writer allowlist violation: ${normalized}`), { code: 'ALLOWLIST_VIOLATION' });
+    }
+    return normalized;
+  }
+
+  function resolveTrashEnginePath(rawPath) {
+    const normalized = normalizeVaultRelPath(rawPath);
+    const prefix = 'Notes Studio Pro/90-Recovery/Trash/';
+    if (!normalized.startsWith(prefix) || normalized.slice(prefix.length).includes('/')) {
+      throw Object.assign(new Error(`Trash engine allowlist violation: ${normalized}`), { code: 'ALLOWLIST_VIOLATION' });
+    }
+    return normalized;
+  }
+
+  function resolveConflictCopyPath(rawPath) {
+    const normalized = normalizeVaultRelPath(rawPath);
+    const prefix = 'Notes Studio Pro/90-Recovery/Conflicts/';
+    if (!normalized.startsWith(prefix) || normalized.slice(prefix.length).includes('/') || !normalized.includes('__conflict_')) {
+      throw Object.assign(new Error(`Conflict engine allowlist violation: ${normalized}`), { code: 'ALLOWLIST_VIOLATION' });
+    }
+    return normalized;
+  }
+
+  function resolveTransactionRecoveryPath(opId, rawInnerOrFullPath) {
+    if (typeof opId !== 'string' || !/^op_[A-Za-z0-9_-]{4,80}$/.test(opId)) {
+      throw Object.assign(new Error('Transaction allowlist violation: invalid operation ID.'), { code: 'ALLOWLIST_VIOLATION' });
+    }
+    const normalized = normalizeVaultRelPath(rawInnerOrFullPath);
+    const opPrefix = `Notes Studio Pro/90-Recovery/Transactions/${opId}/`;
+    if (normalized.startsWith(opPrefix) && normalized.length > opPrefix.length) {
+      return normalized;
+    }
+    if (normalized.startsWith('Notes Studio Pro/90-Recovery/Transactions/') || normalized.startsWith('Notes Studio Pro/00-System/')) {
+      throw Object.assign(new Error(`Cross-module transaction path rejected: ${normalized}`), { code: 'ALLOWLIST_VIOLATION' });
+    }
+    return `${opPrefix}${normalized}`;
+  }
+
+  async function computeTextSha256(text, { requireStrong = false } = {}) {
     const bytes = new TextEncoder().encode(String(text ?? ''));
-    if (globalThis.crypto?.subtle) {
+    if (globalThis.crypto?.subtle?.digest) {
       const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
-      return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+      const hex = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+      if (/^[0-9a-f]{64}$/.test(hex)) return hex;
+    }
+    if (requireStrong) {
+      throw Object.assign(new Error('WebCrypto SHA-256 unavailable; refusing weak fallback hash for durable journal.'), { code: 'CRYPTO_UNAVAILABLE' });
     }
     // Deterministic fallback hash only if WebCrypto is unavailable in non-secure test harness
     let h = 2166136261;
@@ -6571,6 +6678,97 @@ window.addEventListener('online', () => {
       h = Math.imul(h, 16777619);
     }
     return `fnv1a-${(h >>> 0).toString(16).padStart(8, '0')}-${bytes.length}`;
+  }
+
+  async function computeStrictSha256(text) {
+    return computeTextSha256(text, { requireStrong: true });
+  }
+
+  function assertStrongSha256Hex(hash, label = 'hash') {
+    if (typeof hash !== 'string' || !/^[0-9a-f]{64}$/i.test(hash)) {
+      throw Object.assign(new Error(`Weak or invalid SHA-256 rejected for ${label}.`), { code: 'WEAK_HASH_REJECTED' });
+    }
+    return hash.toLowerCase();
+  }
+
+  async function withPathLock(relPath, fn) {
+    const normalized = normalizeVaultRelPath(relPath);
+    const prev = pathMutexQueues.get(normalized) || Promise.resolve();
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    const tail = prev.catch(() => {}).then(() => gate);
+    pathMutexQueues.set(normalized, tail);
+    await prev.catch(() => {});
+    try {
+      return await fn();
+    } finally {
+      release();
+      if (pathMutexQueues.get(normalized) === tail) {
+        pathMutexQueues.delete(normalized);
+      }
+    }
+  }
+
+  async function withOrderedPathLocks(relPaths, fn) {
+    const uniqueSorted = [...new Set(relPaths.map(p => normalizeVaultRelPath(p)))].sort((a, b) => a.localeCompare(b));
+    let idx = 0;
+    async function step() {
+      if (idx >= uniqueSorted.length) return fn();
+      const target = uniqueSorted[idx++];
+      return withPathLock(target, step);
+    }
+    return step();
+  }
+
+  function collectOpLockedPaths(opRecord) {
+    const out = new Set();
+    const ev = opRecord?.latestEvent || opRecord;
+    if (!ev || typeof ev !== 'object') return [];
+    if (ev.src_path) out.add(ev.src_path);
+    if (ev.dest_path) out.add(ev.dest_path);
+    if (ev.recovery_dir) out.add(ev.recovery_dir);
+    if (Array.isArray(ev.per_file_progress)) {
+      for (const item of ev.per_file_progress) {
+        if (item?.rel_path) out.add(item.rel_path);
+        if (item?.recovery_rel_path) out.add(item.recovery_rel_path);
+      }
+    }
+    return [...out];
+  }
+
+  function pathsOverlap(a, b) {
+    return a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
+  }
+
+  function findSiblingRecoveryLock(selfOpId, relPaths) {
+    for (const raw of relPaths) {
+      if (!raw) continue;
+      const normalized = normalizeVaultRelPath(raw);
+      for (const op of incompleteOperations) {
+        if (!op || op.op_id === selfOpId || op.isTerminal) continue;
+        for (const p of (op.lockedPaths || [])) {
+          const locked = normalizeVaultRelPath(p);
+          if (pathsOverlap(normalized, locked)) {
+            return { op_id: op.op_id, lockedPath: locked, targetPath: normalized };
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function assertPathsNotRecoveryLocked(relPaths) {
+    for (const raw of relPaths) {
+      const normalized = normalizeVaultRelPath(raw);
+      for (const locked of recoveryLockedPaths) {
+        if (pathsOverlap(normalized, locked)) {
+          throw Object.assign(new Error(`Path is locked by incomplete Vault operation: ${normalized}`), {
+            code: 'OPERATION_LOCKED',
+            lockedPath: normalized
+          });
+        }
+      }
+    }
   }
 
   function unquoteYaml(val) {
@@ -6680,11 +6878,28 @@ window.addEventListener('online', () => {
     return { parentHandle: curr, fileName };
   }
 
+  function normalizeStagedRelativePath(rawWebkitPath) {
+    const firstPass = normalizeUserVaultRelPath(String(rawWebkitPath ?? ''));
+    const segs = firstPass.split('/');
+    // webkitRelativePath typically prefixes the picked root folder name (e.g. VaultRoot/Notes Studio Pro/...)
+    if (segs.length >= 2) {
+      const stripped = segs.slice(1).join('/');
+      if (stripped.startsWith('Notes Studio Pro/') || stripped === '.obsidian' || stripped.startsWith('.obsidian/')) {
+        return normalizeUserVaultRelPath(stripped);
+      }
+    }
+    return firstPass;
+  }
+
   async function listEligibleFilesDirect(dirHandle, prefix = '') {
     const results = [];
     for await (const [name, handle] of dirHandle.entries()) {
       if (name === '.obsidian' || name === '.git') continue;
       const rel = prefix ? `${prefix}/${name}` : name;
+      // Prune Tier A protected system/recovery directories BEFORE descending into handle.entries()
+      if (rel === 'Notes Studio Pro/00-System' || rel === 'Notes Studio Pro/90-Recovery/Transactions') {
+        continue;
+      }
       if (handle.kind === 'directory') {
         const nested = await listEligibleFilesDirect(handle, rel);
         results.push(...nested);
@@ -6702,8 +6917,69 @@ window.addEventListener('online', () => {
     return results.sort((a, b) => a.relativePath.localeCompare(b.relativePath));
   }
 
-  async function readVaultFileDirect(dirHandle, relPath) {
-    const normalized = normalizeVaultRelPath(relPath);
+  async function detectNestedObsidianRoots(dirHandle, prefix = '') {
+    const found = [];
+    for await (const [name, handle] of dirHandle.entries()) {
+      if (name === '.git') continue;
+      if (handle.kind === 'directory') {
+        const rel = prefix ? `${prefix}/${name}` : name;
+        if (rel === 'Notes Studio Pro/00-System' || rel === 'Notes Studio Pro/90-Recovery/Transactions') {
+          continue;
+        }
+        if (name === '.obsidian') {
+          if (prefix !== '') found.push(rel);
+          continue; // Never traverse or read .obsidian internals
+        }
+        const sub = await detectNestedObsidianRoots(handle, rel);
+        found.push(...sub);
+      }
+    }
+    return found.sort((a, b) => a.localeCompare(b));
+  }
+
+  async function readOptionalVaultTextStrict(dirHandle, relPath, pathValidator = normalizeVaultRelPath) {
+    const normalized = pathValidator(relPath);
+    const perm = await dirHandle.queryPermission({ mode: 'read' });
+    if (perm !== 'granted') {
+      throw Object.assign(new Error('Permission required to read Vault file.'), { code: 'PERMISSION_REQUIRED' });
+    }
+    let fileHandle;
+    try {
+      const { parentHandle, fileName } = await resolveParentAndName(dirHandle, normalized, false);
+      fileHandle = await parentHandle.getFileHandle(fileName, { create: false });
+    } catch (err) {
+      if (
+        err?.name === 'NotFoundError' ||
+        err?.code === 'ENOENT' ||
+        /^(Directory|File) not found:/i.test(err?.message || '')
+      ) {
+        return { exists: false, relativePath: normalized, rawText: null, sha256: null, size: 0 };
+      }
+      throw err;
+    }
+    const file = await fileHandle.getFile();
+    const rawText = await file.text();
+    const sha256 = await computeStrictSha256(rawText);
+    return { exists: true, relativePath: normalized, rawText, sha256, size: file.size };
+  }
+
+  async function removeVaultEntryDirect(dirHandle, relPath, pathValidator = normalizeUserVaultRelPath) {
+    const normalized = pathValidator(relPath);
+    const perm = await dirHandle.queryPermission({ mode: 'readwrite' });
+    if (perm !== 'granted') {
+      throw Object.assign(new Error('Write permission required to remove Vault entry.'), { code: 'PERMISSION_REQUIRED' });
+    }
+    const { parentHandle, fileName } = await resolveParentAndName(dirHandle, normalized, false);
+    if (typeof parentHandle.removeEntry !== 'function') {
+      throw Object.assign(new Error('Directory handle does not expose removeEntry.'), { code: 'REMOVE_UNSUPPORTED' });
+    }
+    await parentHandle.removeEntry(fileName, { recursive: false });
+    return { removed: true, relativePath: normalized };
+  }
+
+  async function readVaultFileDirect(dirHandle, relPath, options = {}) {
+    const pathValidator = typeof options?.pathValidator === 'function' ? options.pathValidator : normalizeUserVaultRelPath;
+    const normalized = pathValidator(relPath);
     const perm = await dirHandle.queryPermission({ mode: 'read' });
     if (perm !== 'granted') {
       throw Object.assign(new Error('Permission required to read Vault file.'), { code: 'PERMISSION_REQUIRED' });
@@ -6723,71 +6999,854 @@ window.addEventListener('online', () => {
     };
   }
 
-  async function writeVaultFileVerified(dirHandle, relPath, nextContent, expectedFingerprint = null) {
-    const normalized = normalizeVaultRelPath(relPath);
-    const perm = await dirHandle.queryPermission({ mode: 'readwrite' });
-    if (perm !== 'granted') {
-      throw Object.assign(new Error('Write permission required.'), { code: 'PERMISSION_REQUIRED' });
-    }
+  async function writeVaultFileVerified(dirHandle, relPath, nextContent, expectedFingerprint = null, options = {}) {
+    const pathValidator = typeof options?.pathValidator === 'function' ? options.pathValidator : normalizeUserVaultRelPath;
+    const requireStrong = Boolean(options?.requireStrong);
+    const skipRecoveryLockCheck = Boolean(options?.skipRecoveryLockCheck);
+    const normalized = pathValidator(relPath);
 
-    const { parentHandle, fileName } = await resolveParentAndName(dirHandle, normalized, true);
-    let existingHandle = null;
-    try {
-      existingHandle = await parentHandle.getFileHandle(fileName, { create: false });
-    } catch {
-      existingHandle = null;
-    }
-
-    if (existingHandle && expectedFingerprint) {
-      const currentFile = await existingHandle.getFile();
-      const currentText = await currentFile.text();
-      const currentFingerprint = await computeTextSha256(currentText);
-      if (currentFingerprint !== expectedFingerprint) {
-        throw Object.assign(new Error('External modification detected; overwrite aborted to preserve draft.'), {
-          code: 'CONFLICT_DETECTED',
-          currentFingerprint
-        });
+    const execWrite = async () => {
+      if (!skipRecoveryLockCheck) assertPathsNotRecoveryLocked([normalized]);
+      const perm = await dirHandle.queryPermission({ mode: 'readwrite' });
+      if (perm !== 'granted') {
+        throw Object.assign(new Error('Write permission required.'), { code: 'PERMISSION_REQUIRED' });
       }
-    }
 
-    const targetHandle = existingHandle || await parentHandle.getFileHandle(fileName, { create: true });
-    const expectedHash = await computeTextSha256(nextContent);
-    const expectedBytes = new TextEncoder().encode(nextContent).byteLength;
+      const { parentHandle, fileName } = await resolveParentAndName(dirHandle, normalized, true);
+      let existingHandle = null;
+      try {
+        existingHandle = await parentHandle.getFileHandle(fileName, { create: false });
+      } catch {
+        existingHandle = null;
+      }
 
-    const writable = await targetHandle.createWritable();
-    try {
-      await writable.write(nextContent);
-      await writable.close();
-    } catch (err) {
-      try { await writable.abort?.(); } catch {}
-      throw Object.assign(new Error(err?.message || 'Interrupted write; draft preserved.'), { code: 'WRITE_FAILED' });
-    }
+      if (existingHandle && expectedFingerprint) {
+        const currentFile = await existingHandle.getFile();
+        const currentText = await currentFile.text();
+        const currentFingerprint = await computeTextSha256(currentText, { requireStrong });
+        if (currentFingerprint !== expectedFingerprint) {
+          throw Object.assign(new Error('External modification detected; overwrite aborted to preserve draft.'), {
+            code: 'CONFLICT_DETECTED',
+            currentFingerprint
+          });
+        }
+      }
 
-    // Read-back verification before reporting Saved to Vault
-    const verifyFile = await targetHandle.getFile();
-    const readBackText = await verifyFile.text();
-    const readBackHash = await computeTextSha256(readBackText);
-    if (readBackHash !== expectedHash || verifyFile.size !== expectedBytes) {
-      throw Object.assign(new Error('Read-back verification mismatch after write.'), { code: 'VERIFY_MISMATCH' });
-    }
+      const targetHandle = existingHandle || await parentHandle.getFileHandle(fileName, { create: true });
+      const expectedHash = await computeTextSha256(nextContent, { requireStrong });
+      const expectedBytes = new TextEncoder().encode(nextContent).byteLength;
 
-    return {
-      relativePath: normalized,
-      fingerprint: readBackHash,
-      size: verifyFile.size,
-      state: 'Saved to Vault'
+      const writable = await targetHandle.createWritable();
+      try {
+        await writable.write(nextContent);
+        await writable.close();
+      } catch (err) {
+        try { await writable.abort?.(); } catch {}
+        throw Object.assign(new Error(err?.message || 'Interrupted write; draft preserved.'), { code: 'WRITE_FAILED' });
+      }
+
+      // Read-back verification before reporting Saved to Vault
+      const verifyFile = await targetHandle.getFile();
+      const readBackText = await verifyFile.text();
+      const readBackHash = await computeTextSha256(readBackText, { requireStrong });
+      if (readBackHash !== expectedHash || verifyFile.size !== expectedBytes) {
+        throw Object.assign(new Error('Read-back verification mismatch after write.'), { code: 'VERIFY_MISMATCH' });
+      }
+
+      return {
+        relativePath: normalized,
+        fingerprint: readBackHash,
+        size: verifyFile.size,
+        state: 'Saved to Vault'
+      };
     };
+
+    return options?.skipLock ? execWrite() : withPathLock(normalized, execWrite);
   }
 
   async function writeConflictCopy(dirHandle, originalRelPath, content) {
-    const normalized = normalizeVaultRelPath(originalRelPath);
+    const normalized = normalizeUserVaultRelPath(originalRelPath);
     const baseName = normalized.split('/').pop() || 'note.md';
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     const dot = baseName.lastIndexOf('.');
     const stem = dot > 0 ? baseName.slice(0, dot) : baseName;
     const ext = dot > 0 ? baseName.slice(dot) : '.md';
-    const conflictPath = normalizeVaultRelPath(`Notes Studio Pro/90-Recovery/Conflicts/${stem}__conflict_${stamp}${ext}`);
-    return writeVaultFileVerified(dirHandle, conflictPath, content, null);
+    const conflictPath = resolveConflictCopyPath(`Notes Studio Pro/90-Recovery/Conflicts/${stem}__conflict_${stamp}${ext}`);
+    return writeVaultFileVerified(dirHandle, conflictPath, content, null, {
+      pathValidator: resolveConflictCopyPath
+    });
+  }
+
+  function assertValidManifestStats(stats) {
+    if (!stats || typeof stats !== 'object' || Array.isArray(stats)) {
+      throw Object.assign(new Error('Manifest stats must be a non-null plain object.'), { code: 'INVALID_MANIFEST_STATS' });
+    }
+    const keys = ['eligible_md', 'attachments', 'trash_count', 'conflict_count'];
+    const clean = {};
+    for (const k of keys) {
+      const val = stats[k];
+      if (!Number.isSafeInteger(val) || val < 0) {
+        throw Object.assign(new Error(`Invalid manifest stat "${k}": must be a finite non-negative integer.`), {
+          code: 'INVALID_MANIFEST_STATS',
+          field: k
+        });
+      }
+      clean[k] = val;
+    }
+    return clean;
+  }
+
+  // Disjoint Vault stats convention (implementation decision; prevents double-counting Trash/Conflicts inside eligible_md)
+  async function computeVaultManifestStats(dirHandle) {
+    const counts = { eligible_md: 0, attachments: 0, trash_count: 0, conflict_count: 0 };
+    async function walk(curr, prefix = '') {
+      for await (const [name, handle] of curr.entries()) {
+        if (name === '.obsidian' || name === '.git') continue;
+        const rel = prefix ? `${prefix}/${name}` : name;
+        if (rel === 'Notes Studio Pro/00-System' || rel === 'Notes Studio Pro/90-Recovery/Transactions') {
+          continue; // Pruned before traversing
+        }
+        if (handle.kind === 'directory') {
+          await walk(handle, rel);
+        } else if (handle.kind === 'file') {
+          if (rel.startsWith('Notes Studio Pro/90-Recovery/Trash/')) {
+            if (!name.endsWith('.trash-meta.json')) counts.trash_count += 1;
+          } else if (rel.startsWith('Notes Studio Pro/90-Recovery/Conflicts/')) {
+            counts.conflict_count += 1;
+          } else if (rel.startsWith('Notes Studio Pro/90-Recovery/')) {
+            // Skip internal recovery artifacts/backups inside 90-Recovery/ from user eligible_md/attachments
+          } else if (name.toLowerCase().endsWith('.md')) {
+            counts.eligible_md += 1;
+          } else {
+            counts.attachments += 1;
+          }
+        }
+      }
+    }
+    await walk(dirHandle, '');
+    return assertValidManifestStats(counts);
+  }
+
+  function classifyExistingManifest(probe, expectedSessionSha256 = null) {
+    if (!probe || !probe.exists) {
+      return { status: 'absent', sha256: null, parsed: null };
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(probe.rawText);
+    } catch {
+      return { status: 'corrupt', sha256: probe.sha256, parsed: null };
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { status: 'corrupt', sha256: probe.sha256, parsed: null };
+    }
+    if (
+      parsed.schema_version !== EXPECTED_MANIFEST_SCHEMA_VERSION ||
+      parsed.adapter_version !== EXPECTED_MANIFEST_ADAPTER_VERSION
+    ) {
+      return { status: 'wrong_version', sha256: probe.sha256, parsed };
+    }
+    try {
+      assertValidManifestStats(parsed.stats);
+    } catch {
+      return { status: 'wrong_version', sha256: probe.sha256, parsed };
+    }
+    if (expectedSessionSha256 && probe.sha256 !== expectedSessionSha256) {
+      return { status: 'externally_modified', sha256: probe.sha256, parsed };
+    }
+    return { status: 'valid', sha256: probe.sha256, parsed };
+  }
+
+  function updateManifestWarningUi(reason = '') {
+    manifestConflictReason = reason || '';
+    const recBanner = document.getElementById('obsRecoveryBanner');
+    if (recBanner && reason && !recoveryStateWarning && incompleteOperations.length === 0) {
+      recBanner.textContent = reason;
+      recBanner.classList.add('is-warn');
+      recBanner.hidden = false;
+    }
+  }
+
+  // Note: Browser FileSystemWritableFileStream cannot guarantee kernel atomic CAS vs external OS editors;
+  // concurrency relies on in-app withPathLock + immediate pre-write revalidation + post-write SHA-256 read-back.
+  async function writeVaultManifestVerified(dirHandle, manifestPatch = {}, expectedFingerprint = undefined, options = {}) {
+    const execManifestWrite = async () => {
+      assertPathsNotRecoveryLocked([MANIFEST_REL_PATH]);
+      const writePerm = await dirHandle.queryPermission({ mode: 'readwrite' });
+      if (writePerm !== 'granted') {
+        throw Object.assign(new Error('Write permission required to write vault-manifest.json.'), { code: 'PERMISSION_REQUIRED' });
+      }
+      const preWrite = await readOptionalVaultTextStrict(dirHandle, MANIFEST_REL_PATH, resolveManifestWritePath);
+      const sessionBaseline = manifestBaselineHashes.get(dirHandle) ?? null;
+      const expectedSessionHash = expectedFingerprint !== undefined ? expectedFingerprint : sessionBaseline;
+      const cls = classifyExistingManifest(preWrite, expectedSessionHash);
+      if (cls.status === 'corrupt' || cls.status === 'wrong_version' || cls.status === 'externally_modified') {
+        const msg = `Preserved existing vault-manifest.json without overwrite (${cls.status}).`;
+        updateManifestWarningUi(msg);
+        throw Object.assign(new Error(msg), {
+          code: `MANIFEST_${cls.status.toUpperCase()}`,
+          status: cls.status,
+          preserved: true,
+          liveSha256: preWrite.sha256
+        });
+      }
+      if (expectedFingerprint !== undefined && expectedFingerprint !== null && preWrite.sha256 !== expectedFingerprint) {
+        throw Object.assign(new Error('Manifest fingerprint drifted before write.'), {
+          code: 'CONFLICT_DETECTED',
+          liveSha256: preWrite.sha256
+        });
+      }
+      let nextStats;
+      if (manifestPatch && Object.prototype.hasOwnProperty.call(manifestPatch, 'stats')) {
+        nextStats = assertValidManifestStats(manifestPatch.stats);
+      } else if (options?.preserveExistingStats && cls.parsed?.stats) {
+        nextStats = assertValidManifestStats(cls.parsed.stats);
+      } else {
+        nextStats = await computeVaultManifestStats(dirHandle);
+      }
+      const manifestObj = {
+        schema_version: EXPECTED_MANIFEST_SCHEMA_VERSION,
+        vault_label: manifestPatch?.vault_label || cls.parsed?.vault_label || dirHandle.name || 'Test_Obsidian_Vault',
+        adapter_version: EXPECTED_MANIFEST_ADAPTER_VERSION,
+        last_reconciled_at: manifestPatch?.last_reconciled_at || new Date().toISOString(),
+        nested_obsidian_roots: Array.isArray(manifestPatch?.nested_obsidian_roots)
+          ? [...manifestPatch.nested_obsidian_roots]
+          : (Array.isArray(cls.parsed?.nested_obsidian_roots) ? [...cls.parsed.nested_obsidian_roots] : []),
+        stats: nextStats
+      };
+      const serialized = JSON.stringify(manifestObj, null, 2) + '\n';
+      const res = await writeVaultFileVerified(dirHandle, MANIFEST_REL_PATH, serialized, preWrite.exists ? preWrite.sha256 : null, {
+        pathValidator: resolveManifestWritePath,
+        requireStrong: true,
+        skipLock: true,
+        skipRecoveryLockCheck: false
+      });
+      lastKnownManifestSha256 = res.fingerprint;
+      manifestBaselineHashes.set(dirHandle, res.fingerprint);
+      manifestConflictReason = '';
+      return { ...res, manifest: manifestObj, previousStatus: cls.status };
+    };
+    return options?.skipLock ? execManifestWrite() : withPathLock(MANIFEST_REL_PATH, execManifestWrite);
+  }
+
+  async function reconcileVaultManifestSafe(dirHandle, nestedRoots = [], options = {}) {
+    const effectiveMode = options?.accessModeOverride || accessMode;
+    if (effectiveMode !== 'direct-rw') {
+      return { skipped: true, reason: 'read_only_mode', mode: effectiveMode };
+    }
+    const writePerm = await dirHandle.queryPermission({ mode: 'readwrite' });
+    if (writePerm !== 'granted') {
+      return { skipped: true, reason: 'read_only_mode', permission: writePerm };
+    }
+    return withOrderedPathLocks([JOURNAL_REL_PATH, MANIFEST_REL_PATH], async () => {
+      const recCheck = await reconcileRecoveryStateFromJournal(dirHandle, { skipLock: true });
+      if (!recCheck.ok || recCheck.stale || recCheck.incompleteOperations.length > 0) {
+        return { skipped: true, reason: 'recovery_active_or_stale', incompleteCount: incompleteOperations.length };
+      }
+      const probe = await readOptionalVaultTextStrict(dirHandle, MANIFEST_REL_PATH, resolveManifestWritePath);
+      const sessionBaseline = manifestBaselineHashes.get(dirHandle) ?? null;
+      const cls = classifyExistingManifest(probe, sessionBaseline);
+      if (cls.status === 'corrupt' || cls.status === 'wrong_version' || cls.status === 'externally_modified') {
+        const msg = `Warning: existing vault-manifest.json is ${cls.status}; preserved without overwriting.`;
+        updateManifestWarningUi(msg);
+        return { ok: false, skipped: true, preserved: true, status: cls.status, warning: msg };
+      }
+      if (cls.status === 'valid' && !sessionBaseline) {
+        lastKnownManifestSha256 = probe.sha256;
+        manifestBaselineHashes.set(dirHandle, probe.sha256);
+      }
+      const computedStats = await computeVaultManifestStats(dirHandle);
+      if (cls.status === 'valid' && cls.parsed) {
+        const sameStats = JSON.stringify(cls.parsed.stats) === JSON.stringify(computedStats);
+        const sameNested = JSON.stringify(cls.parsed.nested_obsidian_roots || []) === JSON.stringify([...nestedRoots]);
+        if (sameStats && sameNested && !options?.forceWrite) {
+          return { ok: true, unchanged: true, status: 'valid', sha256: probe.sha256, manifest: cls.parsed };
+        }
+      }
+      try {
+        const out = await writeVaultManifestVerified(
+          dirHandle,
+          { nested_obsidian_roots: nestedRoots, stats: computedStats },
+          probe.exists ? probe.sha256 : null,
+          { skipLock: true }
+        );
+        return { ok: true, ...out };
+      } catch (err) {
+        return { ok: false, preserved: Boolean(err?.preserved), code: err?.code, status: err?.status || 'write_error', error: err };
+      }
+    });
+  }
+
+  function validateJournalEventRecord(eventObj) {
+    if (!eventObj || typeof eventObj !== 'object') throw new Error('Invalid journal event object.');
+    if (eventObj.event_version !== 1) throw new Error('Journal event_version must be 1.');
+    if (typeof eventObj.op_id !== 'string' || !/^op_[A-Za-z0-9_-]{4,80}$/.test(eventObj.op_id)) {
+      throw new Error('Invalid journal op_id.');
+    }
+    if (!VALID_OP_TYPES.has(eventObj.op_type)) throw new Error(`Invalid op_type: ${eventObj.op_type}`);
+    if (!NON_TERMINAL_OP_STATES.has(eventObj.state) && !TERMINAL_OP_STATES.has(eventObj.state)) {
+      throw new Error(`Invalid operation state: ${eventObj.state}`);
+    }
+    if (eventObj.expected_src_sha256) assertStrongSha256Hex(eventObj.expected_src_sha256, 'expected_src_sha256');
+    if (eventObj.expected_dest_sha256) assertStrongSha256Hex(eventObj.expected_dest_sha256, 'expected_dest_sha256');
+    if (Array.isArray(eventObj.per_file_progress)) {
+      for (const item of eventObj.per_file_progress) {
+        if (item?.pre_sha256) assertStrongSha256Hex(item.pre_sha256, 'per_file_progress.pre_sha256');
+        if (item?.expected_post_sha256) assertStrongSha256Hex(item.expected_post_sha256, 'per_file_progress.expected_post_sha256');
+        if (item?.observed_sha256) assertStrongSha256Hex(item.observed_sha256, 'per_file_progress.observed_sha256');
+      }
+    }
+    return {
+      event_version: 1,
+      op_id: eventObj.op_id,
+      op_type: eventObj.op_type,
+      state: eventObj.state,
+      ts: eventObj.ts || new Date().toISOString(),
+      src_path: eventObj.src_path ? normalizeVaultRelPath(eventObj.src_path) : null,
+      dest_path: eventObj.dest_path ? normalizeVaultRelPath(eventObj.dest_path) : null,
+      expected_src_sha256: eventObj.expected_src_sha256 || null,
+      expected_dest_sha256: eventObj.expected_dest_sha256 || null,
+      recovery_dir: eventObj.recovery_dir ? normalizeVaultRelPath(eventObj.recovery_dir) : null,
+      per_file_progress: Array.isArray(eventObj.per_file_progress) ? eventObj.per_file_progress : [],
+      terminal_reason: eventObj.terminal_reason ?? null
+    };
+  }
+
+  async function readJournalEvents(dirHandle) {
+    const readRes = await readOptionalVaultTextStrict(dirHandle, JOURNAL_REL_PATH, resolveJournalWritePath);
+    if (!readRes.exists || !readRes.rawText) return [];
+    const events = [];
+    const lines = readRes.rawText.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+      const parsed = JSON.parse(line);
+      if (parsed && parsed.event_version === 1) {
+        events.push(validateJournalEventRecord(parsed));
+      }
+    }
+    return events;
+  }
+
+  function updateRecoveryBannerUi(ops = incompleteOperations, warningMsg = recoveryStateWarning) {
+    const recBanner = document.getElementById('obsRecoveryBanner');
+    if (!recBanner) return;
+    if (warningMsg) {
+      recBanner.textContent = warningMsg;
+      recBanner.classList.add('is-error');
+      recBanner.hidden = false;
+      return;
+    }
+    recBanner.classList.remove('is-error');
+    if (ops.length > 0) {
+      const labels = ops.map(o => `${o.op_id} (${o.latestEvent.state})`).join(', ');
+      recBanner.textContent = `Incomplete Vault operation detected: ${labels}. Overlapping paths remain locked until resolved cleanly.`;
+      recBanner.hidden = false;
+    } else if (!manifestConflictReason) {
+      recBanner.hidden = true;
+    }
+  }
+
+  async function reconcileRecoveryStateFromJournal(dirHandle, options = {}) {
+    const runReconcile = async () => {
+      try {
+        const events = await readJournalEvents(dirHandle);
+        const folded = foldOperationsById(events);
+        const nextIncomplete = folded.filter(op => !op.isTerminal);
+        const nextLocked = new Set();
+        for (const op of nextIncomplete) {
+          for (const p of op.lockedPaths) {
+            nextLocked.add(normalizeVaultRelPath(p));
+          }
+        }
+        // Atomic in-memory swap only after full read + fold succeeded
+        incompleteOperations = nextIncomplete;
+        recoveryLockedPaths.clear();
+        for (const p of nextLocked) recoveryLockedPaths.add(p);
+        recoveryStateStale = false;
+        recoveryStateWarning = '';
+        updateRecoveryBannerUi(incompleteOperations, '');
+        return {
+          ok: true,
+          retainedExistingLocks: false,
+          stale: false,
+          allOperations: folded,
+          incompleteOperations: nextIncomplete,
+          lockedPaths: [...recoveryLockedPaths]
+        };
+      } catch (err) {
+        // Failed journal read/fold MUST retain prior locks and surface warning
+        recoveryStateStale = true;
+        recoveryStateWarning = `Recovery journal read/fold failed (${err?.message || 'error'}). Existing path locks retained safely.`;
+        updateRecoveryBannerUi(incompleteOperations, recoveryStateWarning);
+        return {
+          ok: false,
+          retainedExistingLocks: true,
+          stale: true,
+          warning: recoveryStateWarning,
+          error: err,
+          allOperations: [...incompleteOperations],
+          incompleteOperations: [...incompleteOperations],
+          lockedPaths: [...recoveryLockedPaths]
+        };
+      }
+    };
+    return options?.skipLock ? runReconcile() : withPathLock(JOURNAL_REL_PATH, runReconcile);
+  }
+
+  async function appendJournalEvent(dirHandle, eventObj, options = {}) {
+    const cleanEvent = validateJournalEventRecord(eventObj);
+    const runAppend = async () => {
+      const existing = await readOptionalVaultTextStrict(dirHandle, JOURNAL_REL_PATH, resolveJournalWritePath);
+      const prevBody = existing.rawText || '';
+      const prefix = prevBody && !prevBody.endsWith('\n') ? `${prevBody}\n` : prevBody;
+      const nextBody = `${prefix}${JSON.stringify(cleanEvent)}\n`;
+      const res = await writeVaultFileVerified(dirHandle, JOURNAL_REL_PATH, nextBody, existing.sha256, {
+        pathValidator: resolveJournalWritePath,
+        requireStrong: true,
+        skipLock: true,
+        skipRecoveryLockCheck: true
+      });
+      const reconcile = await reconcileRecoveryStateFromJournal(dirHandle, { skipLock: true });
+      return { ...res, event: cleanEvent, reconcile };
+    };
+    return options?.skipLock ? runAppend() : withPathLock(JOURNAL_REL_PATH, runAppend);
+  }
+
+  function foldOperationsById(events) {
+    const ops = new Map();
+    for (const ev of events) {
+      if (!ops.has(ev.op_id)) {
+        ops.set(ev.op_id, { op_id: ev.op_id, op_type: ev.op_type, events: [], latestEvent: ev, isTerminal: false, lockedPaths: [] });
+      }
+      const rec = ops.get(ev.op_id);
+      rec.events.push(ev);
+      rec.latestEvent = ev;
+      rec.isTerminal = TERMINAL_OP_STATES.has(ev.state);
+      rec.lockedPaths = rec.isTerminal ? [] : collectOpLockedPaths(rec);
+    }
+    return [...ops.values()];
+  }
+
+  async function discoverIncompleteOperations(dirHandle, options = {}) {
+    return reconcileRecoveryStateFromJournal(dirHandle, options);
+  }
+
+  async function classifyLiveDiskHash({ dirHandle, relPath, expectedPreSha256 = null, expectedPostSha256 = null, opEvents = [] }) {
+    const probe = await readOptionalVaultTextStrict(dirHandle, relPath, normalizeVaultRelPath);
+    if (!probe.exists) {
+      const authorizedAbsent = opEvents.some(e => e.state === 'JOURNAL_COMMITTED' || e.state === 'SOURCE_CLEANED');
+      return { state: 'absent', liveSha256: null, authorizedAbsent };
+    }
+    if (expectedPreSha256 && probe.sha256 === expectedPreSha256) {
+      return { state: 'original_hash', liveSha256: probe.sha256, rawText: probe.rawText };
+    }
+    if (expectedPostSha256 && probe.sha256 === expectedPostSha256) {
+      return { state: 'expected_post_hash', liveSha256: probe.sha256, rawText: probe.rawText };
+    }
+    return { state: 'unexpected_hash', liveSha256: probe.sha256, rawText: probe.rawText };
+  }
+
+  function validateOperationEndpoints(latest) {
+    if (!latest || typeof latest.op_id !== 'string' || !/^op_[A-Za-z0-9_-]{4,80}$/.test(latest.op_id)) {
+      return { ok: false, reason: 'invalid_op_id' };
+    }
+    if (!VALID_OP_TYPES.has(latest.op_type)) {
+      return { ok: false, reason: 'invalid_op_type' };
+    }
+    if (!latest.src_path || !latest.dest_path) {
+      return { ok: false, reason: 'missing_operation_paths' };
+    }
+    try {
+      if (latest.op_type === 'soft_delete') {
+        normalizeUserVaultRelPath(latest.src_path);
+        resolveTrashEnginePath(latest.dest_path);
+      } else if (latest.op_type === 'restore') {
+        resolveTrashEnginePath(latest.src_path);
+        normalizeUserVaultRelPath(latest.dest_path);
+      } else {
+        normalizeUserVaultRelPath(latest.src_path);
+        normalizeUserVaultRelPath(latest.dest_path);
+      }
+    } catch (err) {
+      return { ok: false, reason: `invalid_endpoint_path:${err?.message || 'rejected'}` };
+    }
+    return { ok: true };
+  }
+
+  async function inspectLiveOperationHashes(dirHandle, opRecord) {
+    const latest = opRecord.latestEvent;
+    const snapshots = [];
+    if (latest.src_path) {
+      const c = await classifyLiveDiskHash({
+        dirHandle,
+        relPath: latest.src_path,
+        expectedPreSha256: latest.expected_src_sha256,
+        opEvents: opRecord.events
+      });
+      snapshots.push({ role: 'source', rel_path: latest.src_path, classification: c.state, live_sha256: c.liveSha256 });
+    }
+    if (latest.dest_path) {
+      const c = await classifyLiveDiskHash({
+        dirHandle,
+        relPath: latest.dest_path,
+        expectedPostSha256: latest.expected_dest_sha256,
+        opEvents: opRecord.events
+      });
+      snapshots.push({ role: 'destination', rel_path: latest.dest_path, classification: c.state, live_sha256: c.liveSha256 });
+    }
+    for (const item of (latest.per_file_progress || [])) {
+      if (!item?.rel_path) continue;
+      if (item.rel_path === latest.src_path || item.rel_path === latest.dest_path) continue;
+      const c = await classifyLiveDiskHash({
+        dirHandle,
+        relPath: item.rel_path,
+        expectedPreSha256: item.pre_sha256,
+        expectedPostSha256: item.expected_post_sha256,
+        opEvents: opRecord.events
+      });
+      snapshots.push({ role: item.role || 'referrer', rel_path: item.rel_path, classification: c.state, live_sha256: c.liveSha256 });
+    }
+    return snapshots;
+  }
+
+  async function replayRecoveryOperation(dirHandle, opRecord, action = 'auto', options = {}) {
+    const latest = opRecord?.latestEvent;
+    if (!latest) throw new Error('Missing operation record.');
+    if (TERMINAL_OP_STATES.has(latest.state)) {
+      return { op_id: opRecord.op_id, state: latest.state, changed: false };
+    }
+
+    const basePayload = {
+      event_version: 1,
+      op_id: latest.op_id,
+      op_type: latest.op_type,
+      src_path: latest.src_path,
+      dest_path: latest.dest_path,
+      expected_src_sha256: latest.expected_src_sha256,
+      expected_dest_sha256: latest.expected_dest_sha256,
+      recovery_dir: latest.recovery_dir,
+      per_file_progress: latest.per_file_progress || []
+    };
+
+    const transitionToNeedsUserResolution = async (reason) => {
+      const out = await appendJournalEvent(dirHandle, {
+        ...basePayload,
+        state: 'NEEDS_USER_RESOLUTION',
+        terminal_reason: reason
+      }, { skipLock: true });
+      return { op_id: latest.op_id, state: 'NEEDS_USER_RESOLUTION', reason, locked: true, event: out.event, reconcile: out.reconcile };
+    };
+
+    const verifyDestAndReferrersEvidence = async () => {
+      if (!latest.dest_path || !latest.expected_dest_sha256) {
+        return { ok: false, reason: 'missing_expected_destination_evidence' };
+      }
+      const destCheck = await classifyLiveDiskHash({
+        dirHandle,
+        relPath: latest.dest_path,
+        expectedPostSha256: latest.expected_dest_sha256,
+        opEvents: opRecord.events
+      });
+      if (destCheck.state !== 'expected_post_hash') return { ok: false, reason: `dest_${destCheck.state}` };
+      for (const item of basePayload.per_file_progress) {
+        if (item.role === 'referrer') {
+          if (!item.expected_post_sha256) return { ok: false, reason: `referrer_missing_expected_post:${item.rel_path}` };
+          const refCheck = await classifyLiveDiskHash({
+            dirHandle,
+            relPath: item.rel_path,
+            expectedPreSha256: item.pre_sha256,
+            expectedPostSha256: item.expected_post_sha256,
+            opEvents: opRecord.events
+          });
+          if (refCheck.state !== 'expected_post_hash') return { ok: false, reason: `referrer_${refCheck.state}:${item.rel_path}` };
+        }
+      }
+      return { ok: true };
+    };
+
+    const verifyAllRecoveryCopiesIntact = async ({ requireSourceMirror = false } = {}) => {
+      let verifiedSourceMirror = false;
+      for (const item of basePayload.per_file_progress) {
+        if (!item?.recovery_rel_path || !item?.pre_sha256) continue;
+        const validator = item.recovery_rel_path.startsWith('Notes Studio Pro/90-Recovery/Trash/')
+          ? resolveTrashEnginePath
+          : (p) => resolveTransactionRecoveryPath(latest.op_id, p);
+        try {
+          const mirror = await readOptionalVaultTextStrict(dirHandle, item.recovery_rel_path, validator);
+          if (!mirror.exists || mirror.sha256 !== item.pre_sha256) {
+            return { ok: false, reason: `recovery_copy_invalid:${item.recovery_rel_path}` };
+          }
+          if (item.role === 'source') verifiedSourceMirror = true;
+        } catch (err) {
+          return { ok: false, reason: `recovery_copy_unreadable:${err?.message || item.recovery_rel_path}` };
+        }
+      }
+      if (requireSourceMirror && !verifiedSourceMirror && latest.op_type !== 'soft_delete') {
+        return { ok: false, reason: 'missing_verified_source_recovery_copy' };
+      }
+      if (latest.op_type === 'soft_delete' && requireSourceMirror) {
+        const trashProbe = await readOptionalVaultTextStrict(dirHandle, latest.dest_path, resolveTrashEnginePath);
+        if (!trashProbe.exists || trashProbe.sha256 !== latest.expected_src_sha256) {
+          return { ok: false, reason: 'trash_recovery_mirror_mismatch' };
+        }
+      }
+      return { ok: true };
+    };
+
+    // Amendment D #2 & #3: never allow SOURCE_CLEANED / final cleanup based only on dest/referrer check alone
+    const verifyPreSourceCleanupGate = async ({ requireCommitRecorded = true } = {}) => {
+      const endpointRes = validateOperationEndpoints(latest);
+      if (!endpointRes.ok) return endpointRes;
+      if (!latest.expected_src_sha256) return { ok: false, reason: 'missing_expected_src_sha256' };
+
+      const priorStates = opRecord.events.map(e => e.state);
+      const hasPreflightOrCopies = priorStates.includes('PREFLIGHT_VERIFIED') || priorStates.includes('RECOVERY_COPIES_VERIFIED');
+      if (!hasPreflightOrCopies) return { ok: false, reason: 'inconsistent_journal_missing_preflight' };
+      if (priorStates.some(s => s === 'ROLLED_BACK' || s === 'ABORTED_BEFORE_MUTATION' || s === 'RESOLVED_BY_USER')) {
+        return { ok: false, reason: 'inconsistent_journal_prior_terminal' };
+      }
+      if (requireCommitRecorded && !priorStates.includes('JOURNAL_COMMITTED')) {
+        return { ok: false, reason: 'missing_journal_committed_prior_to_cleanup' };
+      }
+
+      const copies = await verifyAllRecoveryCopiesIntact({ requireSourceMirror: true });
+      if (!copies.ok) return copies;
+
+      const ev = await verifyDestAndReferrersEvidence();
+      if (!ev.ok) return ev;
+
+      const srcCheck = await classifyLiveDiskHash({
+        dirHandle,
+        relPath: latest.src_path,
+        expectedPreSha256: latest.expected_src_sha256,
+        opEvents: opRecord.events
+      });
+      if (srcCheck.state === 'unexpected_hash') return { ok: false, reason: 'src_unexpected_external_hash' };
+      if (srcCheck.state === 'absent' && !srcCheck.authorizedAbsent) return { ok: false, reason: 'src_unauthorized_absent' };
+
+      return { ok: true, srcCheck };
+    };
+
+    const allLockTargets = [...collectOpLockedPaths(opRecord), JOURNAL_REL_PATH];
+    return withOrderedPathLocks(allLockTargets, async () => {
+      const opPathsOnly = collectOpLockedPaths(opRecord);
+      const siblingConflict = findSiblingRecoveryLock(latest.op_id, opPathsOnly);
+
+      if (latest.state === 'PREFLIGHT_VERIFIED') {
+        if (siblingConflict) {
+          return { op_id: latest.op_id, state: latest.state, blockedBySiblingOpId: siblingConflict.op_id, code: 'OPERATION_LOCKED' };
+        }
+        const out = await appendJournalEvent(dirHandle, { ...basePayload, state: 'ABORTED_BEFORE_MUTATION', terminal_reason: 'preflight_unstarted' }, { skipLock: true });
+        return { op_id: latest.op_id, state: 'ABORTED_BEFORE_MUTATION', event: out.event, reconcile: out.reconcile };
+      }
+
+      if (latest.state === 'NEEDS_USER_RESOLUTION') {
+        if (action === 'resolve_by_user') {
+          const ev = options?.resolutionEvidence;
+          if (
+            !ev ||
+            ev.confirmedByUser !== true ||
+            !VALID_USER_RESOLUTION_STRATEGIES.has(ev.strategy) ||
+            typeof ev.reasonNote !== 'string' ||
+            !ev.reasonNote.trim()
+          ) {
+            return {
+              op_id: latest.op_id,
+              state: 'NEEDS_USER_RESOLUTION',
+              code: 'RESOLUTION_EVIDENCE_REQUIRED',
+              locked: true,
+              error: 'RESOLVED_BY_USER requires confirmedByUser, valid strategy, non-empty reasonNote, and live hash verification.'
+            };
+          }
+          const liveSnapshots = await inspectLiveOperationHashes(dirHandle, opRecord);
+          if (ev.expectedLiveSnapshot && typeof ev.expectedLiveSnapshot === 'object') {
+            for (const snap of liveSnapshots) {
+              if (Object.prototype.hasOwnProperty.call(ev.expectedLiveSnapshot, snap.rel_path)) {
+                const expectedHash = ev.expectedLiveSnapshot[snap.rel_path] || null;
+                if ((snap.live_sha256 || null) !== expectedHash) {
+                  return {
+                    op_id: latest.op_id,
+                    state: 'NEEDS_USER_RESOLUTION',
+                    code: 'STALE_RESOLUTION_EVIDENCE',
+                    locked: true,
+                    mismatchPath: snap.rel_path
+                  };
+                }
+              }
+            }
+          }
+          const verifiedProgress = liveSnapshots.map((s) => ({
+            rel_path: s.rel_path,
+            role: s.role,
+            observed_sha256: s.live_sha256 ? assertStrongSha256Hex(s.live_sha256, `resolved.${s.rel_path}`) : null,
+            step_status: `user_resolved_${s.classification}`
+          }));
+          const out = await appendJournalEvent(dirHandle, {
+            ...basePayload,
+            per_file_progress: verifiedProgress,
+            state: 'RESOLVED_BY_USER',
+            terminal_reason: `user_resolved:${ev.strategy}`
+          }, { skipLock: true });
+          return { op_id: latest.op_id, state: 'RESOLVED_BY_USER', event: out.event, reconcile: out.reconcile };
+        }
+        return { op_id: latest.op_id, state: 'NEEDS_USER_RESOLUTION', locked: true };
+      }
+
+      if (latest.state === 'RECOVERY_COPIES_VERIFIED') {
+        if (siblingConflict) {
+          return { op_id: latest.op_id, state: latest.state, blockedBySiblingOpId: siblingConflict.op_id, code: 'OPERATION_LOCKED' };
+        }
+        if (latest.src_path && latest.expected_src_sha256) {
+          const srcCheck = await classifyLiveDiskHash({ dirHandle, relPath: latest.src_path, expectedPreSha256: latest.expected_src_sha256, opEvents: opRecord.events });
+          if (srcCheck.state !== 'original_hash') return transitionToNeedsUserResolution(`src_${srcCheck.state}`);
+        }
+        const out = await appendJournalEvent(dirHandle, { ...basePayload, state: 'ABORTED_BEFORE_MUTATION', terminal_reason: 'aborted_with_originals_intact' }, { skipLock: true });
+        return { op_id: latest.op_id, state: 'ABORTED_BEFORE_MUTATION', event: out.event, reconcile: out.reconcile };
+      }
+
+      if (latest.state === 'SOURCE_CLEANED') {
+        const gate = await verifyPreSourceCleanupGate({ requireCommitRecorded: true });
+        if (!gate.ok) return transitionToNeedsUserResolution(`source_cleaned_evidence_failed:${gate.reason}`);
+        if (gate.srcCheck.state !== 'absent' || !gate.srcCheck.authorizedAbsent) {
+          return transitionToNeedsUserResolution(`source_cleaned_src_state_invalid:${gate.srcCheck.state}`);
+        }
+        const out = await appendJournalEvent(dirHandle, { ...basePayload, state: 'COMPLETED', terminal_reason: 'source_cleaned_evidence_verified' }, { skipLock: true });
+        return { op_id: latest.op_id, state: 'COMPLETED', event: out.event, reconcile: out.reconcile };
+      }
+
+      if (latest.state === 'JOURNAL_COMMITTED') {
+        if (siblingConflict) {
+          return { op_id: latest.op_id, state: latest.state, blockedBySiblingOpId: siblingConflict.op_id, code: 'OPERATION_LOCKED' };
+        }
+        const gate = await verifyPreSourceCleanupGate({ requireCommitRecorded: true });
+        if (!gate.ok) return transitionToNeedsUserResolution(`journal_committed_evidence_failed:${gate.reason}`);
+        if (gate.srcCheck.state === 'original_hash') {
+          try {
+            const srcValidator = latest.op_type === 'restore' ? resolveTrashEnginePath : normalizeUserVaultRelPath;
+            await removeVaultEntryDirect(dirHandle, latest.src_path, srcValidator);
+          } catch {
+            const failOut = await appendJournalEvent(dirHandle, { ...basePayload, state: 'FAILED_RECOVERABLE', terminal_reason: 'source_remove_interrupted' }, { skipLock: true });
+            return { op_id: latest.op_id, state: 'FAILED_RECOVERABLE', event: failOut.event, reconcile: failOut.reconcile };
+          }
+        }
+        await appendJournalEvent(dirHandle, { ...basePayload, state: 'SOURCE_CLEANED', terminal_reason: null }, { skipLock: true });
+        const out = await appendJournalEvent(dirHandle, { ...basePayload, state: 'COMPLETED', terminal_reason: 'journal_committed_replayed' }, { skipLock: true });
+        return { op_id: latest.op_id, state: 'COMPLETED', event: out.event, reconcile: out.reconcile };
+      }
+
+      if (latest.state === 'TARGETS_WRITTEN' || latest.state === 'LINKS_REWRITTEN' || latest.state === 'FAILED_RECOVERABLE') {
+        if (siblingConflict && (action === 'resume' || action === 'rollback')) {
+          return { op_id: latest.op_id, state: latest.state, blockedBySiblingOpId: siblingConflict.op_id, code: 'OPERATION_LOCKED' };
+        }
+        const copiesOk = await verifyAllRecoveryCopiesIntact({ requireSourceMirror: true });
+        if (!copiesOk.ok) return transitionToNeedsUserResolution(copiesOk.reason);
+
+        // Verify live disk 4-state hash across source, target, and referrers
+        const srcCheck = latest.src_path
+          ? await classifyLiveDiskHash({ dirHandle, relPath: latest.src_path, expectedPreSha256: latest.expected_src_sha256, opEvents: opRecord.events })
+          : { state: 'absent', authorizedAbsent: false };
+        if (srcCheck.state === 'unexpected_hash' || (srcCheck.state === 'absent' && !srcCheck.authorizedAbsent)) {
+          return transitionToNeedsUserResolution(`src_${srcCheck.state}`);
+        }
+        const destCheck = latest.dest_path
+          ? await classifyLiveDiskHash({ dirHandle, relPath: latest.dest_path, expectedPostSha256: latest.expected_dest_sha256, opEvents: opRecord.events })
+          : { state: 'absent' };
+        if (destCheck.state === 'unexpected_hash') {
+          return transitionToNeedsUserResolution('dest_unexpected_external_hash');
+        }
+        for (const item of basePayload.per_file_progress) {
+          const check = await classifyLiveDiskHash({
+            dirHandle,
+            relPath: item.rel_path,
+            expectedPreSha256: item.pre_sha256,
+            expectedPostSha256: item.expected_post_sha256,
+            opEvents: opRecord.events
+          });
+          if (check.state === 'unexpected_hash' || (check.state === 'absent' && item.role === 'referrer')) {
+            return transitionToNeedsUserResolution(`item_${check.state}:${item.rel_path}`);
+          }
+        }
+
+        if (action === 'resume') {
+          // Phase 3A boundary: forward Move/Rename writes are NOT implemented prematurely in Phase 3A.
+          if (latest.state === 'FAILED_RECOVERABLE') {
+            return transitionToNeedsUserResolution('resume_unsupported_in_phase3a');
+          }
+          const gate = await verifyPreSourceCleanupGate({ requireCommitRecorded: false });
+          if (!gate.ok) return transitionToNeedsUserResolution(`resume_unsupported_in_phase3a:${gate.reason}`);
+          await appendJournalEvent(dirHandle, { ...basePayload, state: 'JOURNAL_COMMITTED', terminal_reason: null }, { skipLock: true });
+          if (gate.srcCheck.state === 'original_hash' && latest.src_path) {
+            const srcValidator = latest.op_type === 'restore' ? resolveTrashEnginePath : normalizeUserVaultRelPath;
+            await removeVaultEntryDirect(dirHandle, latest.src_path, srcValidator);
+          }
+          await appendJournalEvent(dirHandle, { ...basePayload, state: 'SOURCE_CLEANED', terminal_reason: null }, { skipLock: true });
+          const out = await appendJournalEvent(dirHandle, { ...basePayload, state: 'COMPLETED', terminal_reason: 'resumed_and_verified' }, { skipLock: true });
+          return { op_id: latest.op_id, state: 'COMPLETED', event: out.event, reconcile: out.reconcile };
+        }
+
+        if (action === 'rollback') {
+          const updatedProgress = [];
+          for (const item of basePayload.per_file_progress) {
+            if (item.role === 'referrer' && item.expected_post_sha256 && item.recovery_rel_path) {
+              const refCheck = await classifyLiveDiskHash({
+                dirHandle,
+                relPath: item.rel_path,
+                expectedPreSha256: item.pre_sha256,
+                expectedPostSha256: item.expected_post_sha256,
+                opEvents: opRecord.events
+              });
+              if (refCheck.state === 'expected_post_hash') {
+                const validator = (p) => resolveTransactionRecoveryPath(latest.op_id, p);
+                const rec = await readOptionalVaultTextStrict(dirHandle, item.recovery_rel_path, validator);
+                if (!rec.exists || rec.sha256 !== item.pre_sha256) return transitionToNeedsUserResolution(`rollback_mirror_corrupt:${item.rel_path}`);
+                await writeVaultFileVerified(dirHandle, item.rel_path, rec.rawText, item.expected_post_sha256, {
+                  pathValidator: normalizeUserVaultRelPath,
+                  requireStrong: true,
+                  skipLock: true,
+                  skipRecoveryLockCheck: true
+                });
+                updatedProgress.push({ ...item, step_status: 'rollback_verified' });
+              } else {
+                updatedProgress.push(item);
+              }
+            } else {
+              updatedProgress.push(item);
+            }
+          }
+          if (srcCheck.state === 'absent' && srcCheck.authorizedAbsent && latest.src_path) {
+            const srcMeta = basePayload.per_file_progress.find(x => x.role === 'source' && x.recovery_rel_path);
+            if (!srcMeta) return transitionToNeedsUserResolution('missing_source_recovery_copy');
+            const validator = srcMeta.recovery_rel_path.startsWith('Notes Studio Pro/90-Recovery/Trash/')
+              ? resolveTrashEnginePath
+              : (p) => resolveTransactionRecoveryPath(latest.op_id, p);
+            const srcRec = await readOptionalVaultTextStrict(dirHandle, srcMeta.recovery_rel_path, validator);
+            if (!srcRec.exists || srcRec.sha256 !== latest.expected_src_sha256) return transitionToNeedsUserResolution('source_recovery_hash_mismatch');
+            await writeVaultFileVerified(dirHandle, latest.src_path, srcRec.rawText, null, {
+              pathValidator: normalizeUserVaultRelPath,
+              requireStrong: true,
+              skipLock: true,
+              skipRecoveryLockCheck: true
+            });
+          }
+          if (destCheck.state === 'expected_post_hash' && latest.dest_path) {
+            const destValidator = latest.op_type === 'soft_delete' ? resolveTrashEnginePath : normalizeUserVaultRelPath;
+            await removeVaultEntryDirect(dirHandle, latest.dest_path, destValidator);
+          }
+          const out = await appendJournalEvent(dirHandle, {
+            ...basePayload,
+            per_file_progress: updatedProgress,
+            state: 'ROLLED_BACK',
+            terminal_reason: 'verified_rollback_complete'
+          }, { skipLock: true });
+          return { op_id: latest.op_id, state: 'ROLLED_BACK', event: out.event, reconcile: out.reconcile };
+        }
+
+        return { op_id: latest.op_id, state: latest.state, readyForUserChoice: true, supportedActions: ['rollback'] };
+      }
+
+      return { op_id: latest.op_id, state: latest.state, unchanged: true };
+    });
   }
 
   function setObsUiState(nextState, bannerText = '', tone = 'normal') {
@@ -6852,17 +7911,18 @@ window.addEventListener('online', () => {
 
   async function openObsFile(item) {
     try {
+      const safeRelPath = normalizeUserVaultRelPath(item?.relativePath);
       let data;
       if (accessMode === 'webkit-staged' && item.stagedFile) {
         const rawText = await item.stagedFile.text();
         const parsed = parseFrontmatter(rawText);
         data = {
-          relativePath: item.relativePath,
+          relativePath: safeRelPath,
           openedFingerprint: await computeTextSha256(rawText),
           ...parsed
         };
       } else if (rootHandle) {
-        data = await readVaultFileDirect(rootHandle, item.relativePath);
+        data = await readVaultFileDirect(rootHandle, safeRelPath, { pathValidator: normalizeUserVaultRelPath });
         data.openedFingerprint = data.fingerprint;
       } else {
         return;
@@ -6919,12 +7979,36 @@ window.addEventListener('online', () => {
       accessMode = writePerm === 'granted' ? 'direct-rw' : 'direct-ro';
       document.getElementById('obsRequestPermBtn').hidden = writePerm === 'granted';
       eligibleFiles = await listEligibleFilesDirect(rootHandle);
+      nestedObsidianRoots = await detectNestedObsidianRoots(rootHandle);
+      const nestedBanner = document.getElementById('obsNestedVaultBanner');
+      if (nestedBanner) {
+        if (nestedObsidianRoots.length > 0) {
+          nestedBanner.textContent = `Nested Obsidian Vault detected (${nestedObsidianRoots.join(', ')}). Internal .obsidian config is excluded and read-only; ensure Obsidian Desktop opens the same parent root.`;
+          nestedBanner.hidden = false;
+        } else {
+          nestedBanner.hidden = true;
+        }
+      }
+      const recoverySummary = await discoverIncompleteOperations(rootHandle);
+      updateRecoveryBannerUi(recoverySummary.incompleteOperations, recoverySummary.warning || '');
+      if (accessMode === 'direct-rw' && recoverySummary.ok && recoverySummary.incompleteOperations.length === 0) {
+        await reconcileVaultManifestSafe(rootHandle, nestedObsidianRoots);
+      }
       document.getElementById('obsNewTestNoteBtn').disabled = accessMode !== 'direct-rw';
       document.getElementById('obsRefreshBtn').disabled = false;
       renderObsFileList();
+      const activeHasDraft = Boolean(activeFile && recoverableDrafts[activeFile.relativePath]);
+      const draftCount = Object.keys(recoverableDrafts).length;
       if (accessMode === 'direct-ro') {
         setObsUiState('Read-only', `Connected read-only to ${rootHandle.name}. Grant write permission to save.`, 'warn');
-      } else if (!Object.keys(recoverableDrafts).length) {
+      } else if (uiState === 'Conflict detected' && activeFile) {
+        // Keep active Conflict detected banner intact across refresh until resolved
+      } else if (activeHasDraft) {
+        setObsUiState('Unsaved draft', `Unsaved changes preserved for ${activeFile.relativePath} (${eligibleFiles.length} Vault files loaded).`, 'warn');
+      } else if (draftCount > 0) {
+        const label = draftCount === 1 ? 'draft' : 'drafts';
+        setObsUiState('Saved to Vault', `Connected to ${rootHandle.name} (${eligibleFiles.length} eligible files · ${draftCount} local ${label} saved).`);
+      } else {
         setObsUiState('Saved to Vault', `Connected to ${rootHandle.name} (${eligibleFiles.length} eligible files).`);
       }
     } catch (err) {
@@ -6985,7 +8069,7 @@ window.addEventListener('online', () => {
         schema_version: 1
       }, `# Synthetic Test Note ${slugId}\n\nCreated in disposable Test_Obsidian_Vault.\n`);
       try {
-        await writeVaultFileVerified(rootHandle, relPath, content, null);
+        await writeVaultFileVerified(rootHandle, relPath, content, null, { pathValidator: normalizeUserVaultRelPath });
         await refreshObsVault();
         const createdItem = eligibleFiles.find(f => f.relativePath === relPath);
         if (createdItem) await openObsFile(createdItem);
@@ -7023,7 +8107,10 @@ window.addEventListener('online', () => {
       };
       const serialized = serializeFrontmatter(nextMeta, body, activeFile.unknownLines || []);
       try {
-        const res = await writeVaultFileVerified(rootHandle, activeFile.relativePath, serialized, activeFile.openedFingerprint);
+        const safeSavePath = normalizeUserVaultRelPath(activeFile.relativePath);
+        const res = await writeVaultFileVerified(rootHandle, safeSavePath, serialized, activeFile.openedFingerprint, {
+          pathValidator: normalizeUserVaultRelPath
+        });
         activeFile.meta = nextMeta;
         activeFile.openedFingerprint = res.fingerprint;
         delete recoverableDrafts[activeFile.relativePath];
@@ -7083,19 +8170,25 @@ window.addEventListener('online', () => {
 
     document.getElementById('obsWebkitDirInput')?.addEventListener('change', (e) => {
       const files = Array.from(e.target.files || []);
-      eligibleFiles = files
-        .filter(f => {
-          const rel = String(f.webkitRelativePath || f.name).replace(/\\/g, '/');
-          return !rel.includes('/.obsidian/') && !rel.startsWith('.obsidian/') && /\.(md|txt|csv)$/i.test(f.name);
-        })
-        .map(f => ({
-          relativePath: String(f.webkitRelativePath || f.name).replace(/\\/g, '/'),
-          name: f.name,
-          size: f.size,
-          kind: f.name.endsWith('.md') ? 'markdown' : 'text',
-          isUnmanaged: true,
-          stagedFile: f
-        }));
+      const stagedItems = [];
+      for (const f of files) {
+        const rawRel = String(f.webkitRelativePath || f.name).replace(/\\/g, '/');
+        if (!/\.(md|txt|csv)$/i.test(f.name)) continue;
+        try {
+          const safeRel = normalizeStagedRelativePath(rawRel);
+          stagedItems.push({
+            relativePath: safeRel,
+            name: f.name,
+            size: f.size,
+            kind: f.name.endsWith('.md') ? 'markdown' : 'text',
+            isUnmanaged: !safeRel.startsWith('Notes Studio Pro/'),
+            stagedFile: f
+          });
+        } catch {
+          // Prune protected (.obsidian/**, 00-System/**, 90-Recovery/Transactions/**) and unsafe paths
+        }
+      }
+      eligibleFiles = stagedItems.sort((a, b) => a.relativePath.localeCompare(b.relativePath));
       accessMode = 'webkit-staged';
       rootHandle = null;
       document.getElementById('obsVaultNameLabel').textContent = 'Staged Folder (Read-Only Fallback)';
@@ -7107,6 +8200,7 @@ window.addEventListener('online', () => {
 
     document.getElementById('obsExportStagedBtn')?.addEventListener('click', () => {
       if (!activeFile) return;
+      const safePath = normalizeUserVaultRelPath(activeFile.relativePath);
       const body = document.getElementById('obsBodyInput').value;
       const sectionTypeId = document.getElementById('obsSectionTypeSelect').value;
       const serialized = serializeFrontmatter({
@@ -7118,7 +8212,7 @@ window.addEventListener('online', () => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = activeFile.relativePath.split('/').pop() || 'staged-note.md';
+      a.download = safePath.split('/').pop() || 'staged-note.md';
       a.click();
       URL.revokeObjectURL(url);
     });
@@ -7134,16 +8228,42 @@ window.addEventListener('online', () => {
     CANONICAL_SECTION_TYPES,
     LEGACY_SECTION_TYPES,
     LEGACY_TO_CANONICAL_MAP,
+    NON_TERMINAL_OP_STATES,
+    TERMINAL_OP_STATES,
     detectCapabilities,
+    normalizeLexicalVaultPath,
     normalizeVaultRelPath,
+    normalizeUserVaultRelPath,
+    normalizeStagedRelativePath,
+    resolveManifestWritePath,
+    resolveJournalWritePath,
+    resolveTrashEnginePath,
+    resolveConflictCopyPath,
+    resolveTransactionRecoveryPath,
     computeTextSha256,
+    computeStrictSha256,
+    withPathLock,
+    withOrderedPathLocks,
     parseFrontmatter,
     serializeFrontmatter,
     resolveCanonicalSectionType,
     listEligibleFilesDirect,
+    detectNestedObsidianRoots,
     readVaultFileDirect,
     writeVaultFileVerified,
     writeConflictCopy,
+    computeVaultManifestStats,
+    assertValidManifestStats,
+    classifyExistingManifest,
+    writeVaultManifestVerified,
+    reconcileVaultManifestSafe,
+    readJournalEvents,
+    appendJournalEvent,
+    foldOperationsById,
+    reconcileRecoveryStateFromJournal,
+    discoverIncompleteOperations,
+    classifyLiveDiskHash,
+    replayRecoveryOperation,
     loadPersistedDrafts,
     savePersistedDrafts,
     persistVaultHandle,
@@ -7155,6 +8275,13 @@ window.addEventListener('online', () => {
       hasRootHandle: Boolean(rootHandle),
       handlePersisted,
       eligibleCount: eligibleFiles.length,
+      nestedObsidianRoots: [...nestedObsidianRoots],
+      incompleteOpsCount: incompleteOperations.length,
+      lockedPaths: [...recoveryLockedPaths],
+      recoveryStateStale,
+      recoveryStateWarning,
+      lastKnownManifestSha256,
+      manifestConflictReason,
       activePath: activeFile?.relativePath || null,
       draftCount: Object.keys(recoverableDrafts).length
     })
